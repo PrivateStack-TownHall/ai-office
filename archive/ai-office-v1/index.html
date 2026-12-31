@@ -1,0 +1,1511 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AI Office — Map Prototype</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+      :root {
+        --ink: #243a38;
+        --muted: #7e908b;
+        --green: #315f53;
+        --lime: #cce5c0;
+        --cream: #f5f6ed;
+        --line: #e4eae0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f4f6ef;
+        color: var(--ink);
+        font-family: "DM Sans", sans-serif;
+      }
+      button,
+      select {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      .room:focus-visible {
+        outline: 3px solid #e6a55d;
+        outline-offset: 3px;
+      }
+      .app {
+        max-width: 1800px;
+        margin: auto;
+      }
+      .top {
+        height: 76px;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 35px;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .brandmark {
+        width: 38px;
+        height: 38px;
+        background: #315f53;
+        color: #fff;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-size: 22px;
+      }
+      .brand strong {
+        font:
+          700 18px "Space Grotesk",
+          sans-serif;
+        letter-spacing: -0.4px;
+      }
+      .brand small {
+        display: block;
+        font-size: 10px;
+        color: #91a29b;
+        letter-spacing: 2px;
+        margin-top: 1px;
+      }
+      .topright {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        font-size: 12px;
+        color: #71847c;
+      }
+      .pill {
+        border: 1px solid #d8e7d5;
+        color: #4a785c;
+        background: #f2f9ef;
+        border-radius: 30px;
+        padding: 7px 11px;
+        font-weight: 700;
+      }
+      .avatar {
+        width: 34px;
+        height: 34px;
+        background: #dce9d3;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: #3f6654;
+        font-weight: bold;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr) 300px;
+        min-height: calc(100vh - 76px);
+      }
+      .sidebar {
+        border-right: 1px solid var(--line);
+        padding: 30px 16px;
+        background: #fbfcf8;
+      }
+      .overline {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        color: #9aaba1;
+        text-transform: uppercase;
+      }
+      .nav {
+        margin: 14px 0 33px;
+        display: grid;
+        gap: 5px;
+      }
+      .nav div {
+        padding: 12px;
+        border-radius: 10px;
+        color: #8b9b94;
+        font-size: 13px;
+      }
+      .nav .active {
+        background: #e8f1e4;
+        color: #315f53;
+        font-weight: 700;
+      }
+      .nav span {
+        display: inline-block;
+        width: 27px;
+        font-size: 16px;
+      }
+      .side-note {
+        margin-top: 35px;
+        padding: 16px;
+        background: #edf4e9;
+        border-radius: 14px;
+        font-size: 12px;
+        line-height: 1.6;
+        color: #6c8371;
+      }
+      .side-note strong {
+        color: #446855;
+        display: block;
+      }
+      .main {
+        padding: 31px 30px 35px;
+        min-width: 0;
+      }
+      .heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+        margin-bottom: 23px;
+      }
+      .eyebrow {
+        color: #83a38c;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+      }
+      .heading h1 {
+        font:
+          700 30px "Space Grotesk",
+          sans-serif;
+        letter-spacing: -1px;
+        margin: 6px 0 5px;
+      }
+      .heading p {
+        color: #899a90;
+        margin: 0;
+        font-size: 13px;
+      }
+      .header-actions {
+        display: flex;
+        gap: 8px;
+      }
+      .btn {
+        border: 1px solid #dfe7db;
+        border-radius: 10px;
+        background: white;
+        color: #526b5c;
+        padding: 10px 13px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .btn:hover {
+        background: #f1f7ee;
+      }
+      .btn.primary {
+        background: #315f53;
+        color: white;
+        border-color: #315f53;
+      }
+      .btn.primary:hover {
+        background: #244c42;
+      }
+      .map-card {
+        background: white;
+        border: 1px solid #e5ece1;
+        border-radius: 20px;
+        padding: 16px;
+        box-shadow: 0 10px 35px #4865440a;
+      }
+      .map-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1px 3px 13px;
+        gap: 10px;
+      }
+      .map-title {
+        font:
+          700 14px "Space Grotesk",
+          sans-serif;
+      }
+      .map-title small {
+        font:
+          400 11px "DM Sans",
+          sans-serif;
+        color: #98a99d;
+        margin-left: 8px;
+      }
+      .map-legend {
+        display: flex;
+        gap: 13px;
+        color: #91a198;
+        font-size: 10px;
+      }
+      .dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #9fc995;
+        margin-right: 5px;
+      }
+      .map-wrap {
+        background: #e9f1e2;
+        border-radius: 14px;
+        overflow: hidden;
+        position: relative;
+      }
+      .map-wrap svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        min-height: 400px;
+      }
+      .room {
+        cursor: pointer;
+      }
+      .room:hover .roomfloor,
+      .room.selected .roomfloor {
+        stroke: #df9b51;
+        stroke-width: 5;
+      }
+      .room:focus {
+        outline: none;
+      }
+      .room-label {
+        font:
+          700 11px "DM Sans",
+          sans-serif;
+        letter-spacing: 0.8px;
+        fill: #60776a;
+        pointer-events: none;
+      }
+      .tiny {
+        font:
+          600 9px "DM Sans",
+          sans-serif;
+        fill: #8c9e91;
+        pointer-events: none;
+      }
+      .layer-hidden {
+        display: none;
+      }
+      .agent {
+        cursor: pointer;
+      }
+      .agent:hover circle:first-child,
+      .agent.selected circle:first-child {
+        stroke: #e5a35e;
+        stroke-width: 4;
+      }
+      .route {
+        fill: none;
+        stroke: #d77b56;
+        stroke-width: 3;
+        stroke-dasharray: 6 6;
+        stroke-linecap: round;
+        opacity: 0.85;
+      }
+      .map-hint {
+        position: absolute;
+        bottom: 12px;
+        left: 14px;
+        background: #fffdf6ed;
+        border-radius: 8px;
+        padding: 8px 10px;
+        color: #6c8070;
+        font-size: 10px;
+      }
+      .map-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 3px 0;
+        font-size: 11px;
+        color: #94a39a;
+      }
+      .mini-key {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .keyline {
+        display: inline-block;
+        width: 18px;
+        border-top: 2px dashed #d77b56;
+        vertical-align: middle;
+        margin-right: 4px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .stat {
+        background: #fff;
+        border: 1px solid #e5ece1;
+        border-radius: 15px;
+        padding: 15px 17px;
+      }
+      .stat small {
+        color: #9aa99e;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
+      .stat strong {
+        display: block;
+        font:
+          700 20px "Space Grotesk",
+          sans-serif;
+        margin-top: 5px;
+      }
+      .stat span {
+        font-size: 11px;
+        color: #8da094;
+        margin-left: 5px;
+        font-weight: 400;
+      }
+      .right {
+        border-left: 1px solid var(--line);
+        background: #fff;
+        padding: 27px 21px;
+      }
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .panel-head h2 {
+        font:
+          700 16px "Space Grotesk",
+          sans-serif;
+        margin: 0;
+      }
+      .badge {
+        font-size: 9px;
+        letter-spacing: 0.8px;
+        padding: 5px 7px;
+        border-radius: 6px;
+        background: #f1f5ed;
+        color: #8ca18e;
+        font-weight: 700;
+      }
+      .section {
+        padding: 21px 0;
+        border-bottom: 1px solid #edf1eb;
+      }
+      .section h3 {
+        font-size: 11px;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        margin: 0 0 12px;
+        color: #95a59b;
+      }
+      .room-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: #e9f2e3;
+        display: grid;
+        place-items: center;
+        font-size: 21px;
+      }
+      .room-detail {
+        display: flex;
+        gap: 11px;
+        align-items: center;
+      }
+      .room-detail strong {
+        font-size: 14px;
+      }
+      .room-detail p {
+        font-size: 11px;
+        color: #9aaa9e;
+        margin: 4px 0 0;
+      }
+      .description {
+        color: #82948a;
+        font-size: 12px;
+        line-height: 1.6;
+        margin: 13px 0 0;
+      }
+      .layers {
+        display: grid;
+        gap: 11px;
+      }
+      .layer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #5e7467;
+      }
+      .layer-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .swatch {
+        height: 9px;
+        width: 9px;
+        border-radius: 3px;
+        background: #a9c79c;
+      }
+      .toggle {
+        appearance: none;
+        width: 31px;
+        height: 18px;
+        background: #d5ded4;
+        border-radius: 30px;
+        position: relative;
+        cursor: pointer;
+        margin: 0;
+      }
+      .toggle:before {
+        content: "";
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        top: 3px;
+        left: 3px;
+        background: white;
+        border-radius: 50%;
+        transition: 0.2s;
+      }
+      .toggle:checked {
+        background: #6d9f78;
+      }
+      .toggle:checked:before {
+        left: 16px;
+      }
+      .field {
+        display: block;
+        font-size: 11px;
+        color: #87998d;
+        margin: 12px 0 6px;
+      }
+      .select {
+        width: 100%;
+        border: 1px solid #e1e9dd;
+        background: #fafcf8;
+        color: #3e5b4a;
+        border-radius: 9px;
+        padding: 10px;
+        font-size: 12px;
+      }
+      .action-row {
+        display: flex;
+        gap: 7px;
+        margin-top: 12px;
+      }
+      .action-row button {
+        flex: 1;
+      }
+      .status {
+        margin-top: 11px;
+        background: #f5f8f1;
+        color: #82958a;
+        padding: 10px;
+        border-radius: 9px;
+        font-size: 11px;
+        line-height: 1.5;
+        min-height: 37px;
+      }
+      .notice {
+        font-size: 10px;
+        line-height: 1.55;
+        color: #a0ada4;
+        margin-top: 15px;
+      }
+      .hide-mobile {
+        display: block;
+      }
+      @media (max-width: 1250px) {
+        .layout {
+          grid-template-columns: minmax(0, 1fr) 290px;
+        }
+        .sidebar {
+          display: none;
+        }
+      }
+      @media (max-width: 800px) {
+        .top {
+          padding: 0 17px;
+        }
+        .topright .time {
+          display: none;
+        }
+        .layout {
+          display: block;
+        }
+        .main {
+          padding: 23px 15px;
+        }
+        .right {
+          border: 0;
+          border-top: 1px solid var(--line);
+          padding: 24px 18px;
+        }
+        .heading h1 {
+          font-size: 25px;
+        }
+        .heading {
+          flex-wrap: wrap;
+        }
+        .header-actions {
+          width: 100%;
+        }
+        .map-wrap {
+          overflow: auto;
+        }
+        .map-wrap svg {
+          min-width: 700px;
+        }
+        .stats {
+          gap: 7px;
+        }
+        .stat {
+          padding: 12px;
+        }
+        .stat strong {
+          font-size: 17px;
+        }
+        .map-legend {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="top">
+        <div class="brand">
+          <div class="brandmark">✳</div>
+          <div>
+            <strong>AI Office</strong><small>YOUR LITTLE WORKSPACE</small>
+          </div>
+        </div>
+        <div class="topright">
+          <span class="time">A place for ideas to grow ✦</span
+          ><span class="pill">● &nbsp;PRIVATE PROTOTYPE</span>
+          <div class="avatar">V</div>
+        </div>
+      </header>
+      <div class="layout">
+        <aside class="sidebar">
+          <div class="overline">Workspace</div>
+          <div class="nav">
+            <div class="active"><span>▦</span> Office map</div>
+            <div><span>◷</span> Agent activity</div>
+            <div><span>▤</span> Task board</div>
+            <div><span>▧</span> Library</div>
+          </div>
+          <div class="overline">Your office</div>
+          <div class="side-note">
+            <strong>✦ &nbsp;Welcome in!</strong>Explore the rooms and imagine
+            how your team could work together.
+          </div>
+        </aside>
+        <main class="main">
+          <div class="heading">
+            <div>
+              <div class="eyebrow">YOUR WORKSPACE / OFFICE MAP</div>
+              <h1>
+                A little office, big ideas.
+                <span style="font-size: 23px">✳</span>
+              </h1>
+              <p>Explore your space and see teamwork in motion.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn" id="reset">↺ &nbsp;Reset map</button
+              ><button class="btn primary" id="demo">
+                ▶ &nbsp;Play sample route
+              </button>
+            </div>
+          </div>
+          <div class="map-card">
+            <div class="map-top">
+              <div class="map-title">
+                Office overview <small>Medium map · Top-down view</small>
+              </div>
+              <div class="map-legend">
+                <span><i class="dot"></i>Interactive space</span
+                ><span>✦ &nbsp;Click a room to explore</span>
+              </div>
+            </div>
+            <div class="map-wrap">
+              <svg
+                id="office"
+                viewBox="0 0 1000 610"
+                role="img"
+                aria-label="Top-down interactive office map with rooms and agents"
+              >
+                <defs>
+                  <pattern
+                    id="floor"
+                    width="28"
+                    height="28"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <rect width="28" height="28" fill="#e9f1e2" />
+                    <path
+                      d="M0 28H28 M28 0V28"
+                      fill="none"
+                      stroke="#dfead9"
+                      stroke-width="1"
+                    />
+                  </pattern>
+                  <pattern
+                    id="wood"
+                    width="42"
+                    height="21"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <rect width="42" height="21" fill="#ead8b8" />
+                    <path
+                      d="M0 20H42 M20 0V20"
+                      fill="none"
+                      stroke="#decaab"
+                      stroke-width="1"
+                    />
+                  </pattern>
+                  <pattern
+                    id="rug"
+                    width="12"
+                    height="12"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <rect width="12" height="12" fill="#e2b69c" />
+                    <path d="M0 6H12" stroke="#edc8b2" />
+                  </pattern>
+                  <filter id="shadow">
+                    <feDropShadow
+                      dx="0"
+                      dy="3"
+                      stdDeviation="2"
+                      flood-color="#718b70"
+                      flood-opacity=".2"
+                    />
+                  </filter>
+                </defs>
+                <rect width="1000" height="610" fill="url(#floor)" />
+                <path
+                  d="M80 32H920Q958 32 958 70V542Q958 578 920 578H80Q42 578 42 542V70Q42 32 80 32Z"
+                  fill="#f6f1dd"
+                  stroke="#b8c9aa"
+                  stroke-width="8"
+                />
+                <g id="rooms">
+                  <g
+                    class="room"
+                    data-room="workstations"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Inspect workstations"
+                  >
+                    <rect
+                      class="roomfloor"
+                      x="65"
+                      y="55"
+                      width="370"
+                      height="220"
+                      rx="8"
+                      fill="url(#wood)"
+                      stroke="#d9c5a4"
+                      stroke-width="3"
+                    />
+                    <text class="room-label" x="83" y="79">
+                      ✦ THE WORKSTATIONS
+                    </text>
+                    <text class="tiny" x="84" y="95">
+                      FIVE SPACES TO CREATE
+                    </text>
+                  </g>
+                  <g
+                    class="room"
+                    data-room="meeting"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Inspect meeting room"
+                  >
+                    <rect
+                      class="roomfloor"
+                      x="457"
+                      y="55"
+                      width="210"
+                      height="220"
+                      rx="8"
+                      fill="#e2e8d0"
+                      stroke="#c7d5b6"
+                      stroke-width="3"
+                    />
+                    <text class="room-label" x="476" y="79">MEETING ROOM</text>
+                  </g>
+                  <g
+                    class="room"
+                    data-room="board"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Inspect project and task board"
+                  >
+                    <rect
+                      class="roomfloor"
+                      x="690"
+                      y="55"
+                      width="245"
+                      height="220"
+                      rx="8"
+                      fill="#f0e5cb"
+                      stroke="#dfd1b4"
+                      stroke-width="3"
+                    />
+                    <text class="room-label" x="710" y="79">PROJECT BOARD</text>
+                  </g>
+                  <g
+                    class="room"
+                    data-room="break"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Inspect break room and coffee corner"
+                  >
+                    <rect
+                      class="roomfloor"
+                      x="65"
+                      y="345"
+                      width="260"
+                      height="210"
+                      rx="8"
+                      fill="#efe1ca"
+                      stroke="#dccab0"
+                      stroke-width="3"
+                    />
+                    <text class="room-label" x="85" y="369">
+                      BREAK & COFFEE
+                    </text>
+                  </g>
+                  <g
+                    class="room"
+                    data-room="library"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Inspect research library"
+                  >
+                    <rect
+                      class="roomfloor"
+                      x="348"
+                      y="345"
+                      width="290"
+                      height="210"
+                      rx="8"
+                      fill="#e3ebdc"
+                      stroke="#c9d8c3"
+                      stroke-width="3"
+                    />
+                    <text class="room-label" x="368" y="369">
+                      RESEARCH LIBRARY
+                    </text>
+                  </g>
+                  <g
+                    class="room"
+                    data-room="server"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Inspect infrastructure corner"
+                  >
+                    <rect
+                      class="roomfloor"
+                      x="661"
+                      y="345"
+                      width="274"
+                      height="210"
+                      rx="8"
+                      fill="#e2e9e4"
+                      stroke="#c9d7ce"
+                      stroke-width="3"
+                    />
+                    <text class="room-label" x="681" y="369">
+                      SERVER & INFRA
+                    </text>
+                  </g>
+                </g>
+                <g id="furniture" filter="url(#shadow)" pointer-events="none">
+                  <!-- five desks -->
+                  <g fill="#f8f2df" stroke="#b99e79" stroke-width="3">
+                    <rect x="91" y="120" width="88" height="48" rx="5" />
+                    <rect x="200" y="120" width="88" height="48" rx="5" />
+                    <rect x="309" y="120" width="88" height="48" rx="5" />
+                    <rect x="145" y="211" width="88" height="45" rx="5" />
+                    <rect x="257" y="211" width="88" height="45" rx="5" />
+                  </g>
+                  <g fill="#668779">
+                    <rect x="111" y="128" width="28" height="19" rx="2" />
+                    <rect x="220" y="128" width="28" height="19" rx="2" />
+                    <rect x="329" y="128" width="28" height="19" rx="2" />
+                    <rect x="165" y="218" width="28" height="19" rx="2" />
+                    <rect x="277" y="218" width="28" height="19" rx="2" />
+                  </g>
+                  <g fill="#cdddc3">
+                    <rect x="144" y="131" width="23" height="13" rx="2" />
+                    <rect x="253" y="131" width="23" height="13" rx="2" />
+                    <rect x="362" y="131" width="23" height="13" rx="2" />
+                    <rect x="198" y="221" width="23" height="13" rx="2" />
+                    <rect x="310" y="221" width="23" height="13" rx="2" />
+                  </g>
+                  <g fill="#bb8a69">
+                    <rect x="119" y="176" width="27" height="12" rx="4" />
+                    <rect x="228" y="176" width="27" height="12" rx="4" />
+                    <rect x="337" y="176" width="27" height="12" rx="4" />
+                    <rect x="170" y="193" width="27" height="12" rx="4" />
+                    <rect x="282" y="193" width="27" height="12" rx="4" />
+                  </g>
+                  <!-- meeting -->
+                  <rect
+                    x="501"
+                    y="117"
+                    width="124"
+                    height="93"
+                    rx="32"
+                    fill="#cfa981"
+                    stroke="#ae8865"
+                    stroke-width="4"
+                  />
+                  <rect
+                    x="522"
+                    y="151"
+                    width="82"
+                    height="25"
+                    rx="12"
+                    fill="#e7d2b3"
+                  />
+                  <g fill="#a4b998">
+                    <rect x="493" y="99" width="35" height="18" rx="6" />
+                    <rect x="556" y="99" width="35" height="18" rx="6" />
+                    <rect x="617" y="99" width="28" height="18" rx="6" />
+                    <rect x="493" y="211" width="35" height="18" rx="6" />
+                    <rect x="556" y="211" width="35" height="18" rx="6" />
+                    <rect x="617" y="211" width="28" height="18" rx="6" />
+                  </g>
+                  <circle cx="563" cy="164" r="9" fill="#8ba986" />
+                  <!-- board -->
+                  <rect
+                    x="723"
+                    y="101"
+                    width="175"
+                    height="98"
+                    rx="5"
+                    fill="#fff8e8"
+                    stroke="#b79775"
+                    stroke-width="7"
+                  />
+                  <g fill="#d8e7b3">
+                    <rect x="738" y="117" width="38" height="26" rx="2" />
+                    <rect x="788" y="117" width="38" height="26" rx="2" />
+                  </g>
+                  <g fill="#e8b69d">
+                    <rect x="838" y="117" width="38" height="26" rx="2" />
+                    <rect x="738" y="154" width="38" height="26" rx="2" />
+                  </g>
+                  <rect
+                    x="788"
+                    y="154"
+                    width="38"
+                    height="26"
+                    rx="2"
+                    fill="#f0d99a"
+                  />
+                  <rect
+                    x="745"
+                    y="215"
+                    width="125"
+                    height="22"
+                    rx="4"
+                    fill="#c9ae88"
+                  />
+                  <!-- break -->
+                  <rect
+                    x="88"
+                    y="391"
+                    width="93"
+                    height="87"
+                    rx="8"
+                    fill="url(#rug)"
+                  />
+                  <rect
+                    x="99"
+                    y="407"
+                    width="70"
+                    height="25"
+                    rx="8"
+                    fill="#aebf9c"
+                  />
+                  <rect
+                    x="112"
+                    y="444"
+                    width="45"
+                    height="20"
+                    rx="7"
+                    fill="#d0a77d"
+                  />
+                  <rect
+                    x="217"
+                    y="390"
+                    width="80"
+                    height="36"
+                    rx="4"
+                    fill="#bd9670"
+                  />
+                  <rect
+                    x="227"
+                    y="397"
+                    width="26"
+                    height="20"
+                    rx="4"
+                    fill="#e7dcc7"
+                  />
+                  <circle cx="273" cy="407" r="9" fill="#f7f1e1" />
+                  <rect
+                    x="217"
+                    y="443"
+                    width="80"
+                    height="45"
+                    rx="5"
+                    fill="#f9f0dd"
+                    stroke="#cbb394"
+                    stroke-width="3"
+                  />
+                  <text x="234" y="471" font-size="20">☕</text>
+                  <circle cx="112" cy="514" r="13" fill="#a9c49b" />
+                  <circle cx="275" cy="517" r="13" fill="#a9c49b" />
+                  <!-- library -->
+                  <rect
+                    x="372"
+                    y="391"
+                    width="34"
+                    height="117"
+                    rx="4"
+                    fill="#b58d69"
+                  />
+                  <rect
+                    x="415"
+                    y="391"
+                    width="34"
+                    height="117"
+                    rx="4"
+                    fill="#b58d69"
+                  />
+                  <g fill="#d5bb88">
+                    <rect x="377" y="399" width="24" height="8" />
+                    <rect x="377" y="424" width="24" height="8" />
+                    <rect x="377" y="450" width="24" height="8" />
+                    <rect x="420" y="399" width="24" height="8" />
+                    <rect x="420" y="424" width="24" height="8" />
+                    <rect x="420" y="450" width="24" height="8" />
+                  </g>
+                  <rect
+                    x="480"
+                    y="400"
+                    width="111"
+                    height="87"
+                    rx="20"
+                    fill="#d5dfca"
+                  />
+                  <circle
+                    cx="534"
+                    cy="443"
+                    r="30"
+                    fill="#f5e9cf"
+                    stroke="#d1bd98"
+                    stroke-width="4"
+                  />
+                  <path
+                    d="M520 440q14-8 14 2q0-10 14-2v15q-14-7-14 2q0-9-14-2Z"
+                    fill="#fffdf5"
+                    stroke="#bfa881"
+                    stroke-width="2"
+                  />
+                  <!-- server -->
+                  <g fill="#849c96" stroke="#687f79" stroke-width="3">
+                    <rect x="692" y="394" width="55" height="104" rx="5" />
+                    <rect x="755" y="394" width="55" height="104" rx="5" />
+                  </g>
+                  <g stroke="#c4d4ca" stroke-width="4">
+                    <path
+                      d="M700 414h38 M700 435h38 M700 456h38 M700 477h38 M763 414h38 M763 435h38 M763 456h38 M763 477h38"
+                    />
+                  </g>
+                  <g fill="#d4e7a8">
+                    <circle cx="731" cy="414" r="3" />
+                    <circle cx="794" cy="435" r="3" />
+                    <circle cx="731" cy="456" r="3" />
+                  </g>
+                  <rect
+                    x="837"
+                    y="405"
+                    width="65"
+                    height="70"
+                    rx="6"
+                    fill="#f4ecda"
+                    stroke="#c3bda9"
+                    stroke-width="3"
+                  />
+                  <path
+                    d="M849 455h42 M849 446h26 M849 437h33"
+                    stroke="#9eb3a5"
+                    stroke-width="4"
+                  />
+                  <circle cx="878" cy="518" r="17" fill="#a6c49d" />
+                </g>
+                <g id="route-layer"></g>
+                <g id="agents-layer"></g>
+                <g id="labels">
+                  <text x="72" y="317" class="tiny">
+                    THE CORRIDOR · WHERE IDEAS MEET
+                  </text>
+                  <text x="858" y="317" class="tiny">✦ AI OFFICE</text>
+                </g>
+              </svg>
+              <div class="map-hint">
+                ✳ &nbsp; Click a room or character to inspect
+              </div>
+            </div>
+            <div class="map-footer">
+              <div class="mini-key">
+                <span><i class="dot"></i> Room</span
+                ><span><i class="keyline"></i> Simulated route</span
+                ><span>◉ &nbsp;Agent</span>
+              </div>
+              <span>DESIGNED FOR CURIOSITY ✦</span>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat">
+              <small>WORKSTATIONS</small
+              ><strong>05 <span>creative spaces</span></strong>
+            </div>
+            <div class="stat">
+              <small>OFFICE AREAS</small
+              ><strong>06 <span>places to explore</span></strong>
+            </div>
+            <div class="stat">
+              <small>MODE</small
+              ><strong>Simulated <span>no live agents</span></strong>
+            </div>
+          </div>
+        </main>
+        <aside class="right">
+          <div class="panel-head">
+            <h2>Explore the office</h2>
+            <span class="badge">V1.0</span>
+          </div>
+          <div class="section">
+            <h3>Selected space</h3>
+            <div class="room-detail">
+              <div class="room-icon" id="roomIcon">🖥️</div>
+              <div>
+                <strong id="roomName">Workstations</strong>
+                <p id="roomTag">5 dedicated desks</p>
+              </div>
+            </div>
+            <p class="description" id="roomDesc">
+              A home base for five characters to focus, create, and make ideas
+              happen.
+            </p>
+          </div>
+          <div class="section">
+            <h3>Map layers</h3>
+            <div class="layers">
+              <label class="layer-row"
+                ><span class="layer-label"
+                  ><i class="swatch"></i>Furniture & objects</span
+                ><input
+                  class="toggle"
+                  type="checkbox"
+                  data-layer="furniture"
+                  checked /></label
+              ><label class="layer-row"
+                ><span class="layer-label"
+                  ><i class="swatch" style="background: #dfaa81"></i>Agents &
+                  sub-agents</span
+                ><input
+                  class="toggle"
+                  type="checkbox"
+                  data-layer="agents-layer"
+                  checked /></label
+              ><label class="layer-row"
+                ><span class="layer-label"
+                  ><i class="swatch" style="background: #d77b56"></i>Movement
+                  route</span
+                ><input
+                  class="toggle"
+                  type="checkbox"
+                  data-layer="route-layer"
+                  checked /></label
+              ><label class="layer-row"
+                ><span class="layer-label"
+                  ><i class="swatch" style="background: #bdcdb7"></i>Map
+                  labels</span
+                ><input
+                  class="toggle"
+                  type="checkbox"
+                  data-layer="labels"
+                  checked
+              /></label>
+            </div>
+          </div>
+          <div class="section">
+            <h3>Movement simulator</h3>
+            <label class="field" for="agentSelect">Character</label
+            ><select class="select" id="agentSelect"></select
+            ><label class="field" for="destination">Task location</label
+            ><select class="select" id="destination"></select>
+            <div class="action-row">
+              <button class="btn primary" id="move">▶ &nbsp;Start route</button
+              ><button class="btn" id="pause">Pause</button>
+            </div>
+            <div class="status" id="status" aria-live="polite">
+              Choose a character and a destination to visualize a route.
+            </div>
+          </div>
+          <p class="notice">
+            ✦ This is a visual prototype. Characters, tasks and movement are
+            simulated locally and are not connected to live agents.
+          </p>
+        </aside>
+      </div>
+    </div>
+    <script>
+      const rooms = {
+        workstations: {
+          name: "Workstations",
+          tag: "5 dedicated desks",
+          icon: "🖥️",
+          desc: "A home base for five characters to focus, create, and make ideas happen.",
+          x: 250,
+          y: 255,
+        },
+        meeting: {
+          name: "Meeting room",
+          tag: "Gather & collaborate",
+          icon: "💬",
+          desc: "A shared space to discuss ideas, plan work, and bring the team together.",
+          x: 565,
+          y: 252,
+        },
+        board: {
+          name: "Project & task board",
+          tag: "Ideas in progress",
+          icon: "📋",
+          desc: "A visual hub for project planning, task handoffs, and tracking the next steps.",
+          x: 810,
+          y: 252,
+        },
+        break: {
+          name: "Break room & coffee",
+          tag: "Pause & recharge",
+          icon: "☕",
+          desc: "A cozy corner for a coffee break and a little time away from the desk.",
+          x: 195,
+          y: 365,
+        },
+        library: {
+          name: "Research library",
+          tag: "Explore & discover",
+          icon: "📚",
+          desc: "A quiet space for gathering references, research, and inspiration.",
+          x: 495,
+          y: 365,
+        },
+        server: {
+          name: "Server & infrastructure",
+          tag: "The engine room",
+          icon: "⚙️",
+          desc: "A dedicated corner representing the systems that keep the office running.",
+          x: 800,
+          y: 365,
+        },
+      };
+      const agents = [
+        {
+          name: "Coordinator",
+          type: "Agent",
+          color: "#dd9c77",
+          x: 135,
+          y: 190,
+          home: "workstations",
+        },
+        {
+          name: "Researcher",
+          type: "Agent",
+          color: "#96b48c",
+          x: 245,
+          y: 190,
+          home: "workstations",
+        },
+        {
+          name: "Designer",
+          type: "Agent",
+          color: "#e7bd77",
+          x: 355,
+          y: 190,
+          home: "workstations",
+        },
+        {
+          name: "Developer",
+          type: "Agent",
+          color: "#91aaa9",
+          x: 185,
+          y: 262,
+          home: "workstations",
+        },
+        {
+          name: "Operations",
+          type: "Agent",
+          color: "#b3a5c6",
+          x: 295,
+          y: 262,
+          home: "workstations",
+        },
+        {
+          name: "Research helper",
+          type: "Sub-agent",
+          color: "#a8c59b",
+          x: 428,
+          y: 305,
+          home: "workstations",
+        },
+        {
+          name: "Task helper",
+          type: "Sub-agent",
+          color: "#e9b997",
+          x: 650,
+          y: 305,
+          home: "board",
+        },
+      ];
+      const ns = "http://www.w3.org/2000/svg",
+        sel = document.querySelector("#agentSelect"),
+        dest = document.querySelector("#destination"),
+        status = document.querySelector("#status");
+      let selectedRoom = "workstations",
+        selectedAgent = 0,
+        moving = false,
+        paused = false,
+        animation = null,
+        route = [];
+      function node(tag, attrs = {}) {
+        let el = document.createElementNS(ns, tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        return el;
+      }
+      function renderAgents() {
+        let g = document.querySelector("#agents-layer");
+        g.replaceChildren();
+        agents.forEach((a, i) => {
+          let el = node("g", {
+            class: "agent" + (i === selectedAgent ? " selected" : ""),
+            transform: `translate(${a.x} ${a.y})`,
+            tabindex: "0",
+            role: "button",
+            "aria-label": `${a.name}, ${a.type}`,
+          });
+          el.append(
+            node("circle", {
+              r: 14,
+              fill: "#fff8e9",
+              stroke: "#fff",
+              "stroke-width": 3,
+            }),
+            node("circle", { cy: -2, r: 8, fill: a.color }),
+            node("path", {
+              d: "M-9 9 Q0 1 9 9",
+              fill: a.color,
+              stroke: "#fff8e9",
+              "stroke-width": 1,
+            }),
+          );
+          el.addEventListener("click", () => selectAgent(i));
+          el.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              selectAgent(i);
+            }
+          });
+          g.append(el);
+        });
+      }
+      function selectAgent(i) {
+        selectedAgent = i;
+        sel.value = i;
+        renderAgents();
+        status.textContent = `${agents[i].name} selected. Choose a task location and start the route.`;
+      }
+      function inspect(id) {
+        selectedRoom = id;
+        let r = rooms[id];
+        document
+          .querySelectorAll(".room")
+          .forEach((x) =>
+            x.classList.toggle("selected", x.dataset.room === id),
+          );
+        document.querySelector("#roomIcon").textContent = r.icon;
+        document.querySelector("#roomName").textContent = r.name;
+        document.querySelector("#roomTag").textContent = r.tag;
+        document.querySelector("#roomDesc").textContent = r.desc;
+        dest.value = id;
+      }
+      document.querySelectorAll(".room").forEach((el) => {
+        el.addEventListener("click", () => inspect(el.dataset.room));
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            inspect(el.dataset.room);
+          }
+        });
+      });
+      document
+        .querySelectorAll("[data-layer]")
+        .forEach((el) =>
+          el.addEventListener("change", () =>
+            document
+              .getElementById(el.dataset.layer)
+              .classList.toggle("layer-hidden", !el.checked),
+          ),
+        );
+      agents.forEach((a, i) => sel.add(new Option(`${a.name} · ${a.type}`, i)));
+      Object.entries(rooms).forEach(([id, r]) =>
+        dest.add(new Option(r.name, id)),
+      );
+      sel.addEventListener("change", () => selectAgent(Number(sel.value)));
+      dest.addEventListener("change", () => inspect(dest.value));
+      function drawRoute() {
+        const g = document.querySelector("#route-layer");
+        g.replaceChildren();
+        if (route.length < 2) return;
+        let p = node("polyline", {
+          points: route.map((p) => p.join(",")).join(" "),
+          class: "route",
+        });
+        g.append(p);
+        let end = route[route.length - 1];
+        g.append(
+          node("circle", {
+            cx: end[0],
+            cy: end[1],
+            r: 7,
+            fill: "#fff7e9",
+            stroke: "#d77b56",
+            "stroke-width": 3,
+          }),
+        );
+      }
+      function start() {
+        cancelAnimationFrame(animation);
+        let a = agents[selectedAgent],
+          roomId = dest.value,
+          r = rooms[roomId];
+        inspect(roomId);
+        route = [
+          [a.x, a.y],
+          [a.x, 305],
+          [r.x, 305],
+          [r.x, r.y],
+        ];
+        drawRoute();
+        document.querySelector('[data-layer="route-layer"]').checked = true;
+        document.querySelector("#route-layer").classList.remove("layer-hidden");
+        document.querySelector('[data-layer="agents-layer"]').checked = true;
+        document
+          .querySelector("#agents-layer")
+          .classList.remove("layer-hidden");
+        let lengths = route
+            .slice(1)
+            .map((p, i) => Math.hypot(p[0] - route[i][0], p[1] - route[i][1])),
+          total = lengths.reduce((a, b) => a + b, 0),
+          progress = 0,
+          last = null,
+          index = selectedAgent;
+        moving = true;
+        paused = false;
+        document.querySelector("#pause").textContent = "Pause";
+        status.textContent = `${a.name} is moving to ${r.name} · simulated`;
+        function frame(t) {
+          if (!moving) return;
+          if (last !== null && !paused)
+            progress += Math.min(t - last, 50) * 0.12;
+          last = t;
+          let d = Math.min(progress, total),
+            seg = 0;
+          while (seg < lengths.length - 1 && d > lengths[seg]) {
+            d -= lengths[seg];
+            seg++;
+          }
+          let ratio = lengths[seg] ? d / lengths[seg] : 1;
+          agents[index].x =
+            route[seg][0] + (route[seg + 1][0] - route[seg][0]) * ratio;
+          agents[index].y =
+            route[seg][1] + (route[seg + 1][1] - route[seg][1]) * ratio;
+          renderAgents();
+          if (progress >= total) {
+            moving = false;
+            agents[index].home = roomId;
+            status.textContent = `${agents[index].name} arrived at ${r.name} · simulation complete`;
+            return;
+          }
+          animation = requestAnimationFrame(frame);
+        }
+        animation = requestAnimationFrame(frame);
+      }
+      document.querySelector("#move").addEventListener("click", start);
+      document.querySelector("#pause").addEventListener("click", () => {
+        if (!moving) {
+          status.textContent = "Start a route first to use pause.";
+          return;
+        }
+        paused = !paused;
+        document.querySelector("#pause").textContent = paused
+          ? "Resume"
+          : "Pause";
+        status.textContent = paused
+          ? "Route paused · simulation"
+          : "Route resumed · simulated";
+      });
+      document.querySelector("#demo").addEventListener("click", () => {
+        selectAgent(1);
+        dest.value = "library";
+        start();
+      });
+      document.querySelector("#reset").addEventListener("click", () => {
+        cancelAnimationFrame(animation);
+        moving = false;
+        paused = false;
+        route = [];
+        drawRoute();
+        [
+          [135, 190],
+          [245, 190],
+          [355, 190],
+          [185, 262],
+          [295, 262],
+          [428, 305],
+          [650, 305],
+        ].forEach((p, i) => {
+          agents[i].x = p[0];
+          agents[i].y = p[1];
+        });
+        document.querySelectorAll("[data-layer]").forEach((el) => {
+          el.checked = true;
+          document
+            .getElementById(el.dataset.layer)
+            .classList.remove("layer-hidden");
+        });
+        selectAgent(0);
+        inspect("workstations");
+        document.querySelector("#pause").textContent = "Pause";
+        status.textContent =
+          "Map reset. Choose a character and a destination to visualize a route.";
+      });
+      inspect("workstations");
+      renderAgents();
+    </script>
+  </body>
+</html>

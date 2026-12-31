@@ -1,0 +1,13 @@
+{
+  "name": "ai-office",
+  "private": true,
+  "description": "Kantor virtual lokal untuk mendelegasikan tugas ke tim agen AI melalui web dan Telegram.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "npm --prefix applications/backend start",
+    "build": "npm --prefix applications/frontend run build",
+    "test": "npm --prefix applications/backend test"
+  }
+}

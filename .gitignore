@@ -1,0 +1,10 @@
+**/.env
+**/.env.*
+!**/.env.example
+/applications/backend/.data/
+/applications/frontend/public/AI-Office.html
+
+node_modules/
+firebase-debug*.log
+firestore-debug*.log
+.firebase/

@@ -1,0 +1,105 @@
+header {height:80px;gap:18px}
+.tools {margin-left:auto}
+header #new {width:auto;margin:0;padding:9px 18px;min-height:42px}
+h1 {font-size:26px}
+.brand canvas {width:36px}
+main {grid-template-columns:minmax(0,1fr) clamp(330px,26vw,400px);padding-bottom:24px}
+#panel {display:block;min-width:0;border-radius:16px;border:1px solid var(--edge);background:linear-gradient(150deg,#2b2941,#1d1e30 60%);padding:20px}
+#panel section {padding:0;border:0;box-shadow:none;background:none;border-radius:0;overflow:visible}
+#tabs {display:flex;gap:22px;border-bottom:1px solid #ffffff1a;margin-bottom:19px}
+#tabs button {font-weight:650;color:var(--muted);padding-bottom:12px;border-bottom:3px solid transparent;white-space:nowrap}
+#tabs button[aria-pressed=true],#tabs button:hover {color:var(--gold);border-color:var(--gold)}
+#unread,#mailCount {font-size:11px;background:var(--gold);border-radius:10px;color:#322236;font-weight:750;min-width:18px;padding:1px 5px;display:inline-block;text-align:center}
+#mailbox {position:absolute;z-index:100;left:20.5%;top:15.3%;width:4.2cqw;min-width:25px;transform:translate(-50%,-50%);padding:3px;filter:drop-shadow(0 1px 1px #1a0c19);border-radius:6px}
+#mailbox canvas {display:block;width:100%;image-rendering:pixelated;animation:glow 1.8s ease-in-out infinite}
+#mailCount {position:absolute;right:-7px;top:-9px;box-shadow:0 1px 0 #321b20}
+#mailbox:hover {transform:translate(-50%,-50%) scale(1.12)}
+@keyframes glow {0%,100% {filter:drop-shadow(0 0 2px #ffd980)}50% {filter:drop-shadow(0 0 8px #ffeaac)}}
+.paused #mailbox canvas {animation-play-state:paused}
+#focusTask h2,#subject {font-size:22px;letter-spacing:-.5px;line-height:1.3;margin:12px 0 17px;overflow-wrap:anywhere;white-space:pre-wrap}
+#focusTask .phase,#author,#back {font-size:14px;color:var(--gold);font-weight:650}
+#focusTask .line {display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+#focusTask .line strong {color:#ebe8fa}
+.track {display:flex;gap:5px;margin:9px 0 18px}
+.track i {height:6px;border-radius:3px;background:#44445a;flex:1}
+.track i.done {background:var(--green)}
+#focusTask .member {margin:8px 0;border:1px solid transparent;background:#1415288c;padding:9px 11px}
+#focusTask .member .status {background:none;padding:0;font-size:12px}
+#focusTask .member .dot {display:none}
+#focusTask .member:hover,.task:hover {background:#34344e}
+#focusTask .manager {margin:18px 0 14px;display:flex;align-items:center;gap:12px;font-size:14px}
+.manager img {width:47px;height:47px;object-fit:cover;object-position:top;border-radius:10px;background:var(--tint)}
+.manager b {display:block;color:var(--gold)}
+.wide {width:100%;border:1px solid #5a536d;border-radius:9px;background:#34334b;font-weight:600;color:var(--text);padding:11px;font-size:14px}
+.wide:hover {background:#45435e}
+#queueTitle {margin:20px 0 10px;font-size:16px}
+#results {display:grid;gap:8px;max-height:65vh;overflow:auto;scrollbar-width:thin}
+.task .details b {white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.task .read {font-size:12px;white-space:nowrap}
+.task.unread {border-color:#876b4b}
+.preview {padding:16px;background:#141628;border-radius:12px;margin-bottom:16px}
+#answer {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;margin-top:10px;max-height:45vh;overflow:auto}
+#activity {min-width:0;text-align:left;font-weight:500;flex:1}
+#activity:hover {color:var(--gold)}
+#message {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chevron {color:var(--gold);font-size:20px;line-height:1;position:relative;top:-3px}
+#activity[aria-expanded=true] .chevron {transform:rotate(180deg);top:3px}
+#timeline {padding:16px 20px;border-top:1px solid var(--edge)}
+#timeline h2 {font-size:16px;margin-bottom:8px}
+#entries {max-height:245px;overflow:auto;scrollbar-width:thin}
+.event {display:flex;gap:12px;width:100%;text-align:left;padding:10px 0;border-top:1px solid #ffffff14;align-items:baseline;font-size:14px;font-weight:500}
+.event:hover {color:var(--gold)}
+.event time {font-variant-numeric:tabular-nums;color:var(--gold);font-size:12px;min-width:58px}
+.event span {min-width:0}
+.event small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.stage:fullscreen #timeline {width:min(100vw,calc((100dvh - 66px)*1.5));max-height:30vh;overflow:auto}
+.stage:fullscreen:has(#timeline:not([hidden])) .scene {width:min(100vw,calc((70dvh - 66px)*1.5))}
+.stage:fullscreen:has(#timeline:not([hidden])) .stagebar {width:min(100vw,calc((70dvh - 66px)*1.5))}
+@media(max-width:1100px){
+  main {grid-template-columns:minmax(0,1fr) 303px}
+  #panel {padding:15px}
+  #tabs {gap:16px;font-size:14px}
+  #focusTask h2,#subject {font-size:20px}
+  #focusTask .member {padding:6px 9px}
+  #roomToggle span {display:none}
+  #roomToggle {width:36px;justify-content:center}
+}
+@media(max-width:880px){
+  main {grid-template-columns:minmax(0,1fr)}
+  header {height:69px;gap:10px}
+  #panel {padding:18px}
+  #tabs {gap:22px}
+  .stagebar {padding:10px 12px}
+}
+@media(max-width:620px){
+  header {height:64px}
+  .brand canvas {width:28px}
+  h1 {font-size:21px}
+  header #new {font-size:13px;padding:8px 10px;min-height:36px;gap:4px}
+  .mode {font-size:10px;padding:4px 8px}
+  #liveLink {font-size:11px}
+  body:not(.live) .mode {display:none}
+  .stagebar {gap:7px;padding:9px}
+  #message {white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  #activity {gap:6px}
+  .info canvas {display:none}
+  #mailbox {left:20%;top:15%;padding:1px}
+  #mailCount {font-size:10px;min-width:15px;padding:1px 4px}
+  #panel {padding:14px}
+  #tabs {gap:14px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#mailbox canvas {animation:none}}
+#telegram {display:flex;align-items:center;gap:7px;font-size:14px;color:#cbdcff}
+#telegram .dot {background:#8b91ab}
+#telegram.connected .dot {background:var(--green)}
+#telegram:hover,#botForm a {color:#8ed7ff}
+#botToken {width:100%;font:inherit;padding:12px;border-radius:10px;background:#131629;color:white;border:1px solid #555975;margin-bottom:8px}
+#botLink {margin-top:18px;text-decoration:none}
+#botInfo p {margin:10px 0;color:#e3e5f5}
+#botError {color:var(--gold);margin-top:12px}
+#botError:empty {margin:0}
+.telegramSource {color:#8ed7ff;font-size:13px}
+@media(max-width:730px){.live .mode,.live #clock {display:none}header {gap:9px}#telegram {font-size:12px}}
+@media(max-width:370px){.live .brand canvas{display:none}}
+
+#sourceReport { width:100%; margin:0 0 12px; padding:9px; font:inherit; background:#23233c; color:#fff6e5; border:1px solid #676580; border-radius:6px; }

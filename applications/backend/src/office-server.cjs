@@ -1,17 +1,44 @@
 // AI Office runs on loopback. Only the page served here can submit a task.
 const http = require('node:http')
 const fs = require('node:fs')
+const path = require('node:path')
 const Agents = require('../../shared/agents.js')
 const {loadConfig} = require('./config.cjs')
 const {createRunner} = require('./codex-runner.cjs')
 const {createBridge} = require('./telegram/telegram.cjs')
-const {createReportArchive} = require('./report-archive.cjs')
+const {createReportArchive} = require('./firebase/report-archive.cjs')
 
-const csp = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+const csp = "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+const mimeTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8',
+  '.woff2': 'font/woff2'
+}
 
 function sendJson(res, status, body) {
   res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8'})
   res.end(JSON.stringify(body))
+}
+
+function serveStaticFile(res, filePath, contentType) {
+  const stream = fs.createReadStream(filePath)
+  stream.on('error', () => {
+    if (!res.headersSent) sendJson(res, 404, {error: 'Halaman atau aset belum tersedia. Jalankan npm run build.'})
+    else res.end()
+  })
+  stream.once('open', () => {
+    res.writeHead(200, {'Content-Type': contentType})
+    stream.pipe(res)
+  })
 }
 
 function validateStartPayload({name, text, team, reports, source}) {
@@ -44,19 +71,22 @@ function createOfficeServer({config, runner, telegram, archive}) {
     const expectedHost = config.host + ':' + config.port
     if (req.headers.host !== expectedHost) return sendJson(res, 403, {})
     if (req.method === 'GET' && req.url === '/') {
-      const stream = fs.createReadStream(config.pagePath)
-      stream.on('error', () => {
-        if (!res.headersSent) sendJson(res, 404, {error: 'Halaman belum dibangun. Jalankan npm run build.'})
-        else res.end()
-      })
-      stream.once('open', () => {
-        res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'})
-        stream.pipe(res)
-      })
-      return
+      return serveStaticFile(res, config.pagePath, mimeTypes['.html'])
     }
     if (req.method === 'GET' && req.url === '/health') {
       return sendJson(res, 200, {app: 'AI Office', ...runner.status(), firestore: archive.status()})
+    }
+    if (req.method === 'GET') {
+      let decoded
+      try { decoded = decodeURIComponent(req.url.split('?')[0]) }
+      catch { return sendJson(res, 400, {}) }
+      const rootDir = path.resolve(config.distDir || path.dirname(config.pagePath))
+      const target = path.resolve(rootDir, '.' + decoded)
+      const ext = path.extname(target).toLowerCase()
+      if (!target.startsWith(rootDir + path.sep) || !Object.hasOwn(mimeTypes, ext)) {
+        return sendJson(res, 403, {})
+      }
+      return serveStaticFile(res, target, mimeTypes[ext])
     }
     if (req.method !== 'POST' || !['/tasks', '/telegram'].includes(req.url) ||
         req.headers.origin !== config.origin || req.headers['content-type'] !== 'application/json') {

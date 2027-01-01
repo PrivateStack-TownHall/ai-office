@@ -34,15 +34,13 @@ Simpan token pribadi. Saat .env kosong, login Codex dan pemasangan lewat panel t
 
 ## Membangun ulang tampilan
 
-Setelah mengubah kode frontend, denah, atau sprite, jalankan dari folder utama:
+Setelah mengubah kode frontend, jalankan dari folder utama:
 
 ```powershell
-node .\applications\frontend\build.cjs
-# atau
 npm run build
 ```
 
-Hasilnya berada di `applications/frontend/public/AI-Office.html` (tidak disimpan di Git; `Buka AI Office.cmd` juga membangunnya otomatis jika belum ada). Muat ulang tab untuk melihat hasil build. Berkas tersebut juga bisa dibuka langsung dalam mode demo. Build membaca gambar aktif dari `designs/floor-plans/` dan `designs/character-sprites/`.
+Hasilnya berada di `applications/frontend/dist/` (tidak disimpan di Git; `Buka AI Office.cmd` juga membangunnya otomatis jika belum ada). Muat ulang tab `http://127.0.0.1:42817/` untuk melihat hasil build. Untuk pengembangan dengan HMR, jalankan `npm run dev` (Vite proxy meneruskan `/tasks`, `/telegram`, dan `/health` ke server lokal port `42817`). Aset gambar aktif berada di `applications/frontend/public/assets/` (salinan dari `designs/`).
 
 ## Pemeriksaan operasional
 
@@ -60,8 +58,8 @@ Distribusi versi ini menggunakan server lokal Windows. Untuk hosting publik, kep
 
 ## Firestore untuk pengembangan
 
-Konfigurasi lokal menggunakan project emulator `demo-ai-office` di `127.0.0.1:8187`. Peluncur utama membuka emulator yang belum aktif. Untuk membukanya sendiri, jalankan `Buka Firestore Lokal.cmd`. Gunakan Ctrl+C pada emulator agar snapshot diekspor ke `applications/backend/.data/firestore-export/` untuk sesi berikutnya. Jika memulai server dari terminal, jalankan emulator terlebih dahulu.
+Konfigurasi lokal berada di `applications/backend/firebase.json` dan `applications/backend/firestore.rules`, menggunakan project emulator `demo-ai-office` di `127.0.0.1:8187`. Peluncur utama membuka emulator yang belum aktif. Untuk membukanya sendiri, jalankan `Buka Firestore Lokal.cmd`. Gunakan Ctrl+C pada emulator agar snapshot diekspor ke `applications/backend/.data/firestore-export/` untuk sesi berikutnya. Jika memulai server dari terminal, jalankan emulator terlebih dahulu.
 
-Untuk memasang dependensi backend dari salinan proyek yang baru, jalankan `npm ci` di `applications/backend/`. Atur `AI_OFFICE_FIREBASE_PROJECT` dan `FIRESTORE_EMULATOR_HOST` di .env backend lalu restart server. Kosongkan project untuk mematikan arsip. Mode cloud memerlukan project milik pengguna yang memang ditujukan untuk AI Office, database Firestore dan kredensial ADC backend. Kosongkan host emulator hanya setelah target cloud siap. Status arsip tersedia di /health.
+Untuk memasang dependensi backend dari salinan proyek yang baru, jalankan `npm ci` di `applications/backend/`. Atur `AI_OFFICE_FIREBASE_PROJECT` dan `FIRESTORE_EMULATOR_HOST` di .env backend lalu restart server. Kosongkan project untuk mematikan arsip. Mode cloud memerlukan project milik pengguna yang memang ditujukan untuk AI Office, database Firestore dan kredensial ADC backend. Jangan deploy `firestore.rules` AI Office (`allow read, write: if false`) langsung ke project cloud yang dipakai bersama aplikasi lain (mis. `privatestack-prod` / `TownHall`). Kosongkan host emulator hanya setelah target cloud siap. Status arsip tersedia di /health.
 
 Uji regresi dan unit backend/shared dari folder utama dengan `npm test` (menjalankan `node --test tests/*.test.cjs` di `applications/backend/`). Pengujian ini memakai data lokal, runner simulasi, dan bot simulasi.

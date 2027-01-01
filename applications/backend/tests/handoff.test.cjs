@@ -56,4 +56,33 @@ test('Marco hands his exact report to Leticia in a sequence and across messages'
   message(7,'Bagaimana menyusun agenda rapat?')
   await until(()=>jobs.length===9)
   assert.equal(jobs[8].name,'Vincent')
+  message(8,'/Status@office_test_bot')
+  await until(()=>sent.some(s=>s.text.includes('Bagaimana menyusun agenda rapat?')))
+})
+
+test('telegram flush handles outbox entries whose task no longer exists', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'office-orphan-'))
+  const stateFile = path.join(root, 'state.json')
+  const sent = []
+  fs.writeFileSync(stateFile, JSON.stringify({
+    owner: 42,
+    username: 'office_test_bot',
+    token: '10000:' + 'x'.repeat(35),
+    tasks: [],
+    outbox: [{chatId: 42, text: 'orphan notice', taskId: 'missing-task-id'}]
+  }))
+  async function api(token, method, args, signal) {
+    if (method === 'sendMessage') {
+      sent.push(args)
+      return {message_id: 2001}
+    }
+    await wait(5, undefined, {signal})
+    return []
+  }
+  const bridge = createBridge(async () => 'ok', {path: stateFile, api, protect: value => value})
+  t.after(() => { bridge.stop(); fs.rmSync(root, {recursive: true, force: true}) })
+  for (let i = 0; i < 200 && JSON.parse(fs.readFileSync(stateFile, 'utf8')).outbox.length; i++) await wait(10)
+  assert.equal(sent.length, 1)
+  assert.equal(bridge.status().warning, undefined)
+  assert.equal(JSON.parse(fs.readFileSync(stateFile, 'utf8')).outbox.length, 0)
 })

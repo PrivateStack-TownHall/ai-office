@@ -112,7 +112,8 @@ function createBridge(submit, options={}) {
           if(delivered && sent?.message_id) (delivered.replyIds ??= []).push(sent.message_id)
           if(item.taskId && !db.outbox.some(m=>m.taskId===item.taskId)){
             const task=db.tasks.find(t=>t.id===item.taskId)
-            event(task,task.phase,task.error?'Pemberitahuan kegagalan dikirim ke Telegram.':'Hasil dikirim ke Telegram.')
+            if(task) event(task,task.phase,task.error?'Pemberitahuan kegagalan dikirim ke Telegram.':'Hasil dikirim ke Telegram.')
+            else save()
           }else save()
         }catch(error){
           if(signal.aborted) return
@@ -122,7 +123,8 @@ function createBridge(submit, options={}) {
             if(item.taskId){
               const task=db.tasks.find(t=>t.id===item.taskId)
               db.outbox=db.outbox.filter(m=>m.taskId!==item.taskId)
-              event(task,task.phase,'Telegram menolak pengiriman. Buka hasil di AI Office.')
+              if(task) event(task,task.phase,'Telegram menolak pengiriman. Buka hasil di AI Office.')
+              else save()
             }else save()
           }else await delay((error.delay || 5)*1000,undefined,{signal})
         }
@@ -147,7 +149,7 @@ function createBridge(submit, options={}) {
     }
     if(chat!==db.owner) return
     if(/^\/(start|help|bantuan)(?:\s|$)/i.test(text)) return enqueue(chat,help)
-    if(text==='/status'){
+    if(/^\/status(?:@\w+)?(?:\s|$)/i.test(text)){
       const current=db.tasks.find(t=>!t.result && !t.error) || db.tasks[0]
       return enqueue(chat,current?current.phase+' · '+current.text:'Belum ada tugas dari Telegram.')
     }

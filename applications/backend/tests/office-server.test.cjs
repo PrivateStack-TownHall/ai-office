@@ -6,7 +6,8 @@ const os = require('node:os')
 const path = require('node:path')
 const {PassThrough} = require('node:stream')
 const {createOfficeServer, validateStartPayload} = require('../src/office-server.cjs')
-const {buildPrompt, createRunner} = require('../src/codex-runner.cjs')
+const {buildPrompt, createRunner, summarizeStderr} = require('../src/codex-runner.cjs')
+const {createReportArchive} = require('../src/firebase/report-archive.cjs')
 
 function makeConfig(pagePath, port) {
   return {
@@ -33,6 +34,8 @@ test('office server enforces host, origin, content-type, and serves health and p
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}))
   const pagePath = path.join(dir, 'index.html')
   fs.writeFileSync(pagePath, '<!doctype html><title>Test</title>')
+  fs.mkdirSync(path.join(dir, 'assets'))
+  fs.writeFileSync(path.join(dir, 'assets', 'app.js'), 'console.log("ok")')
   const config = await startTestServer(t, {
     pagePath,
     runner: {
@@ -53,6 +56,14 @@ test('office server enforces host, origin, content-type, and serves health and p
   assert.equal(page.status, 200)
   assert.match(await page.text(), /Test/)
   assert.equal(page.headers.get('x-frame-options'), 'DENY')
+  assert.match(page.headers.get('content-security-policy'), /script-src 'self'/)
+
+  const asset = await fetch(config.origin + '/assets/app.js')
+  assert.equal(asset.status, 200)
+  assert.match(asset.headers.get('content-type'), /text\/javascript/)
+
+  const traversal = await fetch(config.origin + '/../secret.env')
+  assert.equal(traversal.status, 403)
 
   const badOrigin = await fetch(config.origin + '/tasks', {
     method: 'POST',
@@ -161,4 +172,83 @@ test('codex runner builds role prompts, executes jobs, and invokes archive callb
   assert.equal(saved.length, 1)
   assert.equal(saved[0].channel, 'telegram')
   assert.match(buildPrompt({name: 'Vincent', text: 'Tinjau', reports: [{name: 'Marco', result: 'kode'}]}), /Laporan tim:/)
+})
+
+test('codex runner logs redacted stderr on failure without leaking secrets to callers', async () => {
+  const logs = []
+  function fakeFailSpawn() {
+    const child = new EventEmitter()
+    child.stdout = new PassThrough()
+    child.stderr = new PassThrough()
+    child.stdin = new PassThrough()
+    child.kill = () => child.emit('close', 1)
+    child.stdin.resume()
+    child.stdin.on('end', () => {
+      child.stderr.end('auth failed Bearer secret123 token 123456:abcdefghijklmnopqrstuvwxyz sk-1234567890abcdef')
+      child.stdout.end('')
+      process.nextTick(() => child.emit('close', 1))
+    })
+    return child
+  }
+  const runner = createRunner({
+    cli: 'codex-mock',
+    args: [],
+    env: {},
+    logger: {error: msg => logs.push(msg)},
+    spawn: fakeFailSpawn
+  })
+  await assert.rejects(() => runner.submit({id: 'j2', name: 'Clarisa', text: 'Desain'}), /Codex gagal menjawab/)
+  assert.equal(logs.length, 1)
+  assert.match(logs[0], /exit=1/)
+  assert.match(logs[0], /Bearer \[redacted\]/)
+  assert.match(logs[0], /\[redacted-token\]/)
+  assert.match(logs[0], /\[redacted-key\]/)
+  assert.doesNotMatch(logs[0], /secret123|abcdefghijklmnopqrstuvwxyz|sk-1234567890abcdef/)
+  assert.equal(summarizeStderr('  line1\nline2  '), 'line1 line2')
+})
+
+test('report archive isolates corrupt spool files, deduplicates errors, and recovers', async t => {
+  const spoolDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-office-archive-'))
+  t.after(() => fs.rmSync(spoolDir, {recursive: true, force: true}))
+  fs.writeFileSync(path.join(spoolDir, 'bad.json'), '{not-json')
+  const logs = []
+  const writes = []
+  let failWrite = true
+  const db = {
+    collection: name => ({
+      doc: id => ({
+        set: async record => {
+          if (failWrite) throw Object.assign(new Error('permission denied'), {code: 'permission-denied'})
+          writes.push({name, id, record})
+        }
+      })
+    })
+  }
+  const archive = createReportArchive(
+    {AI_OFFICE_FIREBASE_PROJECT: 'demo-ai-office', FIRESTORE_EMULATOR_HOST: '127.0.0.1:8187'},
+    {db, spoolDir, flushIntervalMs: 0, logger: {error: msg => logs.push(msg)}}
+  )
+  await archive.flush()
+  assert.equal(archive.status(), 'emulator · menunggu sinkronisasi')
+  assert.equal(logs.length, 1)
+  await archive.flush()
+  assert.equal(logs.length, 1)
+
+  archive.save({id: 'r1', name: 'Jacky', text: 'Brief', result: 'Hasil', channel: 'web'})
+  await new Promise(resolve => setImmediate(resolve))
+  await archive.flush()
+  assert.equal(writes.length, 0)
+  assert.equal(fs.existsSync(path.join(spoolDir, 'r1.json')), true)
+
+  failWrite = false
+  await archive.flush()
+  assert.equal(writes.length, 1)
+  assert.equal(writes[0].name, 'agentReports')
+  assert.equal(writes[0].id, 'r1')
+  assert.equal(fs.existsSync(path.join(spoolDir, 'r1.json')), false)
+  assert.equal(archive.status(), 'emulator · menunggu sinkronisasi')
+
+  fs.unlinkSync(path.join(spoolDir, 'bad.json'))
+  await archive.flush()
+  assert.equal(archive.status(), 'emulator')
 })

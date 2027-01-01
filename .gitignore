@@ -2,7 +2,7 @@
 **/.env.*
 !**/.env.example
 /applications/backend/.data/
-/applications/frontend/public/AI-Office.html
+/applications/frontend/dist/
 
 node_modules/
 firebase-debug*.log

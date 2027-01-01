@@ -98,8 +98,6 @@ main {grid-template-columns:minmax(0,1fr) clamp(330px,26vw,400px);padding-bottom
 #botInfo p {margin:10px 0;color:#e3e5f5}
 #botError {color:var(--gold);margin-top:12px}
 #botError:empty {margin:0}
-.telegramSource {color:#8ed7ff;font-size:13px}
 @media(max-width:730px){.live .mode,.live #clock {display:none}header {gap:9px}#telegram {font-size:12px}}
 @media(max-width:370px){.live .brand canvas{display:none}}
-
 #sourceReport { width:100%; margin:0 0 12px; padding:9px; font:inherit; background:#23233c; color:#fff6e5; border:1px solid #676580; border-radius:6px; }

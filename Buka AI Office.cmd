@@ -1,8 +1,8 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if not exist "applications\frontend\public\AI-Office.html" (
-  call node "%~dp0applications\frontend\build.cjs"
+if not exist "applications\frontend\dist\index.html" (
+  call npm run build
 )
 findstr /x /c:"AI_OFFICE_FIREBASE_PROJECT=demo-ai-office" "applications\backend\.env" >nul 2>nul
 if not errorlevel 1 (

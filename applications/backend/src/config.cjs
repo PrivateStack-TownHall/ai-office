@@ -9,7 +9,8 @@ function loadConfig(overrides = {}) {
   const host = '127.0.0.1'
   const port = 42817
   const origin = 'http://' + host + ':' + port
-  const pagePath = path.resolve(backendRoot, '../frontend/public/AI-Office.html')
+  const distDir = path.resolve(backendRoot, '../frontend/dist')
+  const pagePath = path.join(distDir, 'index.html')
   const bootstrapToken = process.env.TELEGRAM_BOT_TOKEN || settings.TELEGRAM_BOT_TOKEN || ''
   // Codex processes only need their own login and runtime environment.
   const {TELEGRAM_BOT_TOKEN: omittedBotToken, ...agentEnv} = process.env
@@ -33,6 +34,7 @@ function loadConfig(overrides = {}) {
     host,
     port,
     origin,
+    distDir,
     pagePath,
     bootstrapToken,
     agentEnv,

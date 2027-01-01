@@ -6,6 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "npm --prefix applications/frontend run dev",
     "start": "npm --prefix applications/backend start",
     "build": "npm --prefix applications/frontend run build",
     "test": "npm --prefix applications/backend test"

@@ -16,11 +16,11 @@ flowchart LR
 | Komponen | Lokasi | Tanggung jawab |
 | --- | --- | --- |
 | Modul bersama | `applications/shared/` | Daftar agen, peran, aturan pemilihan tim (`agents.js`), dan aturan penyerahan hasil (`handoff.js`). |
-| Antarmuka | `applications/frontend/src/` | Denah, sprite, animasi, ikon, panel tugas, modal hasil, amplop, riwayat, dan tampilan Telegram. |
-| Build | `applications/frontend/build.cjs` | Menggabungkan sumber UI, modul bersama, dan aset desain menjadi `public/AI-Office.html`. |
+| Antarmuka | `applications/frontend/src/` | React + Vite (JS): `constants/`, `utils/`, `services/`, `context/`, `hooks/`, `components/`, `layouts/`, `features/{tasks,team,telegram}/`, dan engine animasi imperatif `office-engine/`. |
+| Build | `applications/frontend/vite.config.js` | Mem-bundle React UI dan modul `applications/shared/` ke `dist/` (dengan aset statis dari `public/assets/`). |
 | Konfigurasi & runner | `applications/backend/src/config.cjs`, `codex-runner.cjs` | Pembacaan `.env`, resolusi Codex CLI, penyusunan prompt, antrean paralel, dan batas waktu proses. |
 | Server HTTP | `applications/backend/src/office-server.cjs` | Menyajikan halaman, memvalidasi permintaan, dan menghubungkan antrean, Telegram, serta arsip. |
-| Arsip laporan | `applications/backend/src/report-archive.cjs` | Menulis spool lokal dan menyinkronkan laporan ke Firestore saat diaktifkan. |
+| Arsip laporan | `applications/backend/src/firebase/report-archive.cjs` | Menulis spool lokal dan menyinkronkan laporan ke Firestore saat diaktifkan. |
 | Bridge Telegram | `applications/backend/src/telegram/telegram.cjs` | Pemasangan pemilik, pengambilan pesan, delegasi, review, dan pengiriman balasan. |
 | Desain sumber | `designs/` | Denah aktif (`floor-plans/`), sprite aktif (`character-sprites/`), serta arsip referensi (`reference/`). |
 
@@ -34,4 +34,4 @@ Runtime saat ini adalah satu proses Node.js lokal di `applications/backend/src/`
 
 ## Susunan frontend
 
-Template berada di `applications/frontend/src/index.html`, CSS di `src/styles/`, dan JavaScript modular di `src/scripts/` (`icons.js`, `sprites.js`, `scene.js`, `group.js`, `app.js`, `panel.js`, `telegram.js`). Build menggabungkan berkas tersebut, modul `applications/shared/`, serta gambar ke halaman mandiri di `public/AI-Office.html` (di-ignore dari Git dan dibangun ulang lewat `npm run build`).
+Entry point berada di `applications/frontend/index.html` dan `src/main.jsx`. CSS dipisah di `src/styles/` (`tokens.css`, `office.css`, `panel.css`). Logika animasi karakter dan sprite keying diisolasi di `src/office-engine/` agar tidak memicu re-render React. Hasil build berada di `dist/` (di-ignore dari Git, dibangun lewat `npm run build`).

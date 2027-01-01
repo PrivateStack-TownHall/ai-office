@@ -21,6 +21,16 @@ function buildPrompt(job) {
   ].join('\n')
 }
 
+function summarizeStderr(stderr) {
+  return stderr
+    .replace(/\b\d+:[\w-]{20,}\b/g, '[redacted-token]')
+    .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+    .replace(/\bsk-[\w-]{10,}\b/g, '[redacted-key]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 300)
+}
+
 function createRunner(options) {
   const {
     cli,
@@ -31,6 +41,7 @@ function createRunner(options) {
     timeoutMs = 120000,
     retentionMs = 3600000,
     onResult = () => {},
+    logger = console,
     spawn = defaultSpawn
   } = options
   const jobs = new Map()
@@ -55,25 +66,37 @@ function createRunner(options) {
   function execute(job) {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-office-'))
     const prompt = buildPrompt(job)
-    const child = spawn(cli, args, {cwd: directory, env, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore']})
+    const child = spawn(cli, args, {cwd: directory, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe']})
     job.child = child
     let output = ''
+    let stderr = ''
     child.stdout.setEncoding('utf8')
     child.stdout.on('data', chunk => { output += chunk })
+    if (child.stderr) {
+      child.stderr.setEncoding('utf8')
+      child.stderr.on('data', chunk => {
+        if (stderr.length < 2000) stderr += chunk.slice(0, 2000 - stderr.length)
+      })
+    }
     child.stdin.on('error', () => {})
     child.stdin.end(prompt)
     const limit = setTimeout(() => {
       job.error = 'Waktu tunggu AI habis. Coba lagi.'
       child.kill()
     }, timeoutMs)
-    child.on('error', () => {
+    child.on('error', error => {
+      logger.error('Codex CLI spawn error (' + job.name + '): ' + (error?.code || error?.message || 'unknown'))
       job.error = 'Codex CLI gagal dijalankan. Periksa instalasinya.'
     })
     child.on('close', code => {
       clearTimeout(limit)
       delete job.child
       if (!job.error && code === 0 && output.trim()) job.result = output.trim()
-      else if (!job.error) job.error = 'Codex gagal menjawab. Periksa koneksi dan sesi login Codex, lalu coba lagi.'
+      else if (!job.error) {
+        const detail = summarizeStderr(stderr)
+        logger.error('Codex CLI gagal (' + job.name + ', exit=' + code + ')' + (detail ? ': ' + detail : ''))
+        job.error = 'Codex gagal menjawab. Periksa koneksi dan sesi login Codex, lalu coba lagi.'
+      }
       fs.rmdir(directory, () => {})
       if (job.result) {
         try {
@@ -129,4 +152,4 @@ function createRunner(options) {
   return {enqueue, submit, get, cancel, status, stop}
 }
 
-module.exports = {buildPrompt, createRunner}
+module.exports = {buildPrompt, createRunner, summarizeStderr}

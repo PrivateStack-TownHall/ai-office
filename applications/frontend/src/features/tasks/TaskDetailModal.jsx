@@ -8,6 +8,17 @@ import {getResultTitle, isFinishedPhase, partStatus} from '../../utils/taskHelpe
 import AgentAvatar from '../../components/AgentAvatar.jsx'
 import Modal from '../../components/Modal.jsx'
 
+function formatProviderMeta(item) {
+  if (!item?.provider) return ''
+  return item.model ? item.provider + ' · ' + item.model : item.provider
+}
+
+const NEXT_AGENT_SUGGESTION = {
+  Jacky: 2,
+  Clarisa: 3,
+  Marco: 4
+}
+
 export default function TaskDetailModal() {
   const {detailState, closeDetail, cancelTask, openComposer} = useOffice()
   const {open, task, expandPart} = detailState
@@ -36,14 +47,15 @@ export default function TaskDetailModal() {
 
   const agent = task ? AGENT_DEFS[task.agent] : null
   const finished = task ? isFinishedPhase(task.phase) : false
+  const providerMeta = formatProviderMeta(task)
 
   function handleDelegate() {
     const reports = Handoff.outputs(task)
-    const source = reports.find(r => r.author === 'Marco') || reports.at(-1)
+    const source = reports.find(r => r.author !== 'Vincent') || reports.at(-1)
     if (!source) return
     closeDetail()
     openComposer(
-      source.author === 'Marco' ? 4 : 0,
+      NEXT_AGENT_SUGGESTION[source.author] || 0,
       'Tinjau hasil ' + source.author + ' sesuai brief awal dan berikan rekomendasi.',
       source
     )
@@ -74,7 +86,10 @@ export default function TaskDetailModal() {
           {(task.result || task.error) && (
             <div id="resultBox">
               <div className="heading">
-                <strong id="resultTitle">{getResultTitle(task, IS_LIVE)}</strong>
+                <strong id="resultTitle">
+                  {getResultTitle(task, IS_LIVE)}
+                  {providerMeta && <span className="providerTag">{providerMeta}</span>}
+                </strong>
                 {task.result && (
                   <button
                     type="button"
@@ -91,10 +106,12 @@ export default function TaskDetailModal() {
           <div id="reports">
             {task.parts?.map((part, i) => {
               const status = task.phase === 'Dibatalkan' && !part.delivered ? 'Dibatalkan' : partStatus(part)
+              const partMeta = formatProviderMeta(part)
               return (
                 <details key={part.id || i} ref={el => { partRefs.current[i] = el }}>
                   <summary>
                     {AGENT_DEFS[part.agent].name}
+                    {partMeta && <small className="providerTag">{partMeta}</small>}
                     <span>{status}</span>
                   </summary>
                   <p>{part.error || (part.delivered ? part.answer : status)}</p>

@@ -17,6 +17,7 @@ export function useTelegram({onRemoteTasks}) {
   onRemoteTasksRef.current = onRemoteTasks
 
   const applyData = useCallback(data => {
+    if (!data) return
     setBotState({
       username: data.username || '',
       connected: Boolean(data.connected),
@@ -78,5 +79,5 @@ export function useTelegram({onRemoteTasks}) {
     }
   }, [applyData])
 
-  return {botState, botError, submitting, submitToken, renewLink}
+  return {botState, botError, submitting, submitToken, renewLink, applyExternalStatus: applyData}
 }

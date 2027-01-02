@@ -58,6 +58,15 @@ test('Marco hands his exact report to Leticia in a sequence and across messages'
   assert.equal(jobs[8].name,'Vincent')
   message(8,'/Status@office_test_bot')
   await until(()=>sent.some(s=>s.text.includes('Bagaimana menyusun agenda rapat?')))
+  message(9,'Jacky riset tema kopi lalu Clarisa buat konsep poster')
+  await until(()=>jobs.length===12)
+  assert.deepEqual(jobs.slice(9).map(j=>j.name),['Jacky','Clarisa','Vincent'])
+  assert.equal(jobs[10].source.author,'Jacky')
+  assert.equal(jobs[10].source.result,'Laporan Jacky')
+  message(10,'Clarisa kembangkan konsep dari hasil Jacky')
+  await until(()=>jobs.length===14)
+  assert.deepEqual(jobs.slice(12).map(j=>j.name),['Clarisa','Vincent'])
+  assert.equal(jobs[12].source.author,'Jacky')
 })
 
 test('telegram flush handles outbox entries whose task no longer exists', async t => {

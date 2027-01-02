@@ -22,7 +22,9 @@ function createCodexProvider({cli, args, env, model = '', spawn = defaultSpawn, 
         return reject(Object.assign(new Error('Tugas dibatalkan.'), {cancelled: true}))
       }
       const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-office-'))
-      const effectiveModel = modelOverride || model
+      // The router uses codex-cli as a display label when the CLI selects its own model.
+      const requestedModel = modelOverride || model
+      const effectiveModel = requestedModel === 'codex-cli' ? '' : requestedModel
       const effectiveArgs = effectiveModel ? [...args.slice(0, -1), '-m', effectiveModel, args.at(-1)] : args
       let child
       try {

@@ -146,7 +146,8 @@ test('validateStartPayload and task endpoints enforce contracts and queue limits
 
 test('codex runner builds role prompts, executes jobs, and invokes archive callback', async () => {
   const saved = []
-  function fakeSpawn() {
+  function fakeSpawn(cli, args) {
+    assert.deepEqual(args, ['exec', '-'])
     const child = new EventEmitter()
     child.stdout = new PassThrough()
     child.stdin = new PassThrough()
@@ -162,7 +163,7 @@ test('codex runner builds role prompts, executes jobs, and invokes archive callb
   }
   const runner = createRunner({
     cli: 'codex-mock',
-    args: [],
+    args: ['exec', '-'],
     env: {},
     spawn: fakeSpawn,
     onResult: job => saved.push(job)
@@ -197,7 +198,7 @@ test('codex runner logs redacted stderr on failure without leaking secrets to ca
     logger: {error: msg => logs.push(msg)},
     spawn: fakeFailSpawn
   })
-  await assert.rejects(() => runner.submit({id: 'j2', name: 'Clarisa', text: 'Desain'}), /Codex gagal menjawab/)
+  await assert.rejects(() => runner.submit({id: 'j2', name: 'Clara', text: 'Desain'}), /Codex gagal menjawab/)
   assert.equal(logs.length, 1)
   assert.match(logs[0], /exit=1/)
   assert.match(logs[0], /Bearer \[redacted\]/)

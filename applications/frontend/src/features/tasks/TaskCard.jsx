@@ -16,7 +16,7 @@ export default function TaskCard({task}) {
       <AgentAvatar agentIndex={task.agent} />
       <span className="details">
         <b>{task.text}</b>
-        <small>{(task.telegram ? 'Telegram · ' : '') + agent.name + ' · ' + task.phase}</small>
+        <small>{(task.telegram ? 'Telegram · ' : '') + agent.name + ' · ' + (task.acknowledged ? 'Sudah diperiksa' : task.phase)}</small>
       </span>
       {unread && <span className="read">Baru</span>}
     </button>

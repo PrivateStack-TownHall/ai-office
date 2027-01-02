@@ -25,17 +25,31 @@ function sharedEsmPlugin() {
   }
 }
 
+const backendOrigin = 'http://127.0.0.1:42817'
+const devHosts = new Set(['localhost:5005', '127.0.0.1:5005', '[::1]:5005'])
+const officeProxy = {
+  target: backendOrigin,
+  changeOrigin: true,
+  configure(proxy) {
+    proxy.on('proxyReq', (outgoing, request) => {
+      // Only forward same-origin writes from the local Vite page as trusted backend requests.
+      const {host, origin} = request.headers
+      if (devHosts.has(host) && origin === 'http://' + host) {
+        outgoing.setHeader('Origin', backendOrigin)
+      }
+    })
+  }
+}
+
+
 export default defineConfig({
   plugins: [sharedEsmPlugin(), react()],
   server: {
-    port: 5173,
-    proxy: {
-      '/api': 'http://127.0.0.1:42817',
-      '/events': 'http://127.0.0.1:42817',
-      '/tasks': 'http://127.0.0.1:42817',
-      '/telegram': 'http://127.0.0.1:42817',
-      '/health': 'http://127.0.0.1:42817'
-    },
+    port: 5005,
+    strictPort: true,
+    proxy: Object.fromEntries(
+      ['/api', '/events', '/tasks', '/telegram', '/health'].map(route => [route, officeProxy])
+    ),
     fs: {
       allow: [path.resolve(import.meta.dirname, '..')]
     }

@@ -1,8 +1,10 @@
 export const ROOMS = [
-  ['Kantor Vincent', 14, 4],
-  ['Ruang riset', 50, 4],
-  ['Ruang QA', 86, 4],
-  ['Studio desain', 14, 54],
-  ['Area santai', 50, 75],
-  ['Ruang developer', 85, 54]
+  ['Kantor Vincent', 10.5, 2],
+  ['Pintu masuk', 3, 42],
+  ['Riset & administrasi', 50, 2],
+  ['Ruang QA', 89, 2],
+  ['Toilet', 96.5, 42],
+  ['Studio desain', 11, 64],
+  ['Pantry', 50, 78],
+  ['Ruang developer', 89, 64]
 ]

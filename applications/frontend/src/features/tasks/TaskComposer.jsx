@@ -5,6 +5,7 @@ import {IS_LIVE} from '../../constants/config.js'
 import {useOffice} from '../../context/OfficeContext.jsx'
 import AgentAvatar from '../../components/AgentAvatar.jsx'
 import Modal from '../../components/Modal.jsx'
+import DialogHeading from '../../components/DialogHeading.jsx'
 
 export default function TaskComposer() {
   const {tasks, composerState, closeComposer, submitTask} = useOffice()
@@ -75,10 +76,7 @@ export default function TaskComposer() {
   return (
     <Modal id="composer" open={composerState.open} onClose={closeComposer} titleId="composeTitle">
       <form id="form" onSubmit={handleSubmit}>
-        <div className="heading">
-          <h2 id="composeTitle">Tugas baru</h2>
-          <button type="button" className="close" aria-label="Tutup" onClick={closeComposer}>×</button>
-        </div>
+        <DialogHeading title="Tugas baru" titleId="composeTitle" onClose={closeComposer} />
         <div className="pickerHeading">
           Pilih satu atau beberapa agen
           <button type="button" id="selectAll" onClick={() => setSelected(selected.length === 4 ? [] : [1, 2, 3, 4])}>

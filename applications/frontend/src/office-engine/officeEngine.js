@@ -13,7 +13,7 @@ import {
   briefingPose,
   segmentTime
 } from './paths.js'
-import {animateGroupStep, animateTelegramStep, groupExample} from './group.js'
+import {animateGroupStep, animateManagedGroupStep, groupExample} from './group.js'
 import {loadAgentSprites} from './sprites.js'
 
 export function createOfficeEngine({getTasks, onEmit, onAvatarsReady, onLoadError}) {
@@ -252,6 +252,8 @@ export function createOfficeEngine({getTasks, onEmit, onAvatarsReady, onLoadErro
       if (reply.error) job.error = reply.error
       else if (reply.result) {
         task.pendingResult = reply.result
+        task.provider = reply.provider
+        task.model = reply.model
         emit()
       } else job.timer = setTimeout(() => getAnswer(job, 'poll'), TASK_POLL_MS)
     } catch {
@@ -279,8 +281,11 @@ export function createOfficeEngine({getTasks, onEmit, onAvatarsReady, onLoadErro
       }
     } else reply = {result: groupExample(task, part)}
     if (reply.error) part.error = reply.error
-    else if (reply.result) part.answer = reply.result
-    else job.timers.set(part.id, setTimeout(() => runParallel(job, part, failures), GROUP_POLL_MS))
+    else if (reply.result) {
+      part.answer = reply.result
+      part.provider = reply.provider
+      part.model = reply.model
+    } else job.timers.set(part.id, setTimeout(() => runParallel(job, part, failures), GROUP_POLL_MS))
     emit()
   }
 
@@ -302,7 +307,7 @@ export function createOfficeEngine({getTasks, onEmit, onAvatarsReady, onLoadErro
     }
   }
 
-  function startTelegram(task) {
+  function startManagedGroup(task) {
     const members = [manager, ...task.parts.map(p => agents[p.agent])].map((agent, index) => {
       const route = [[agent.x, agent.y], ...MEETING_PATHS[agent.name]]
       return {agent, part: task.parts[index - 1], route, back: route.toReversed(), seat: route.at(-1)}
@@ -318,24 +323,32 @@ export function createOfficeEngine({getTasks, onEmit, onAvatarsReady, onLoadErro
     emit()
   }
 
+  function isPendingTask(item) {
+    if (item.managed || item.telegram) {
+      return !item.result && !item.error && !['Selesai', 'Gagal', 'Dibatalkan'].includes(item.phase)
+    }
+    return item.phase === 'Antrean'
+  }
+
   function startNext() {
     if (!ready || active) return
     const tasks = getTasks()
-    const task = tasks.findLast(item => item.phase === 'Antrean' || (item.telegram && !item.result && !item.error))
+    const task = tasks.findLast(isPendingTask)
     if (!task) return
-    if (task.dependsOn && !task.source) {
+    if (!task.managed && !task.telegram && task.dependsOn && !task.source) {
       const parent = tasks.find(t => t.id === task.dependsOn)
-      task.source = Handoff.outputs(parent).find(report => report.author === 'Marco')
+      const author = task.dependsAuthor || 'Marco'
+      task.source = Handoff.outputs(parent).find(report => report.author === author)
       if (!task.source) {
         if (parent && !parent.error && !['Dibatalkan', 'Gagal'].includes(parent.phase)) return
         task.phase = 'Gagal'
-        task.error = 'Review terhenti karena hasil Marco belum tersedia.'
+        task.error = 'Tugas lanjutan terhenti karena hasil ' + author + ' belum tersedia.'
         recordLog(task, task.error)
         emit()
         startNext()
         return
       }
-      recordLog(task, 'Vincent meneruskan hasil Marco kepada Leticia.')
+      recordLog(task, 'Vincent meneruskan hasil ' + author + ' kepada ' + agents[task.agent].name + '.')
     }
     const agent = agents[task.agent]
     if (agent.breakStatus || manager.breakStatus || (task.parts && outing)) {
@@ -344,7 +357,7 @@ export function createOfficeEngine({getTasks, onEmit, onAvatarsReady, onLoadErro
     }
     if (task.direct) {
       active = {task, agent: manager, step: 'direct', elapsed: 0}
-      if (!task.telegram) {
+      if (!task.telegram && !task.managed) {
         const resume = task.submitted
         task.submitted = true
         advance('direct', 'Bekerja', 'Vincent menyiapkan jawaban.')
@@ -353,8 +366,9 @@ export function createOfficeEngine({getTasks, onEmit, onAvatarsReady, onLoadErro
       } else emit()
       return
     }
-    if (task.telegram) return startTelegram(task)
+    if (task.telegram || (task.managed && task.parts)) return startManagedGroup(task)
     if (task.parts) return startGroup(task)
+
     const path = OFFICE_PATHS[agent.name]
     const meet = MEETING_PATHS.Vincent.at(-1)
     const deliver = [22, manager.y]
@@ -362,7 +376,12 @@ export function createOfficeEngine({getTasks, onEmit, onAvatarsReady, onLoadErro
     const audience = [[agent.x, agent.y], ...MEETING_PATHS[agent.name]]
     const inbound = [[agent.x, agent.y], ...path.toReversed(), deliver]
     const faceAgent = meet[0] > agent.x ? 'idleleft' : 'idleright'
-    active = {task, agent, audience, meet, deliver, outbound, inbound, faceAgent, elapsed: 0}
+    active = {task, agent, audience, meet, deliver, outbound, inbound, faceAgent, elapsed: 0, step: 'out'}
+
+    if (task.managed) {
+      emit()
+      return
+    }
     if (task.pendingResult) advance('deliver', 'Mengantar', agent.name + ' mengantar hasil ke Vincent.')
     else if (task.submitted) {
       advance('work', 'Bekerja', agent.name + ' melanjutkan tugas.')
@@ -370,12 +389,71 @@ export function createOfficeEngine({getTasks, onEmit, onAvatarsReady, onLoadErro
     } else advance('out', 'Delegasi', 'Vincent menuju ' + agent.name + '.')
   }
 
+  function animateManagedSingle() {
+    const {agent, task, step, elapsed: t, meet, deliver, outbound, inbound, faceAgent} = active
+    if (task.error || task.phase === 'Dibatalkan') {
+      agent.button?.classList.remove('carrying')
+      finish()
+      return
+    }
+    switch (step) {
+      case 'out':
+        if ([walk(manager, outbound, t), walk(agent, active.audience, t)].every(Boolean)) {
+          active.step = 'give'
+          active.elapsed = 0
+        }
+        break
+      case 'give':
+        renderAgent(manager, ...meet, faceAgent, t, t < 550 ? 'Tugas!' : '')
+        renderAgent(agent, ...active.audience.at(-1), briefingPose(agent.name), t, t >= 550 ? 'Siap!' : '')
+        if (t >= 1100) {
+          active.step = 'back'
+          active.elapsed = 0
+        }
+        break
+      case 'back':
+        if ([walk(agent, active.audience.toReversed(), t), walk(manager, outbound.toReversed(), t)].every(Boolean)) {
+          active.step = 'work'
+          active.elapsed = 0
+        }
+        break
+      case 'work':
+        renderAgent(agent, agent.x, agent.y, 'work', t, 'Bekerja…')
+        if (task.result && t >= 500) {
+          active.step = 'deliver'
+          active.elapsed = 0
+        }
+        break
+      case 'deliver':
+        agent.button?.classList.add('carrying')
+        if (walk(agent, inbound, t)) {
+          active.step = 'hand'
+          active.elapsed = 0
+        }
+        break
+      case 'hand':
+        renderAgent(manager, manager.x, manager.y, 'idleright', t, t >= 550 ? 'Diterima!' : '')
+        renderAgent(agent, ...deliver, 'idleleft', t, t < 550 ? 'Hasilnya!' : '')
+        if (t >= 1100) {
+          agent.button?.classList.remove('carrying')
+          active.step = 'home'
+          active.elapsed = 0
+          emit()
+        }
+        break
+      case 'home':
+        renderAgent(manager, manager.x, manager.y, 'done', t)
+        if (walk(agent, inbound.toReversed(), t)) finish()
+        break
+    }
+  }
+
   function animate() {
     if (active.task.direct) {
       const {task, elapsed, error} = active
       renderAgent(manager, manager.x, manager.y, 'talk', elapsed, 'Menjawab…')
-      if (task.telegram) {
-        if (task.result || task.error) finish()
+      if (task.telegram || task.managed) {
+        if (task.result || task.error || task.phase === 'Dibatalkan') finish()
         return
       }
       if (error || task.pendingResult) {
@@ -387,8 +465,11 @@ export function createOfficeEngine({getTasks, onEmit, onAvatarsReady, onLoadErro
       }
       return
     }
-    if (active.task.telegram) {
-      return animateTelegramStep({job: active, renderAgent, walk, emit, finish})
+    if (active.task.telegram || (active.task.managed && active.task.parts)) {
+      return animateManagedGroupStep({job: active, renderAgent, walk, emit, finish})
+    }
+    if (active.task.managed) {
+      return animateManagedSingle()
     }
     if (active.task.parts) {
       return animateGroupStep({job: active, renderAgent, walk, advance, runParallel, recordLog, emit, finish})
@@ -479,11 +560,13 @@ export function createOfficeEngine({getTasks, onEmit, onAvatarsReady, onLoadErro
     clearTimeout(active.timer)
     if (task.parts) {
       for (const timer of active.timers.values()) clearTimeout(timer)
-      for (const p of task.parts) {
-        if (IS_LIVE && p.submitted && !p.answer) requestTask(p, 'cancel').catch(() => {})
+      if (!task.managed) {
+        for (const p of task.parts) {
+          if (IS_LIVE && p.submitted && !p.answer) requestTask(p, 'cancel').catch(() => {})
+        }
       }
     }
-    if (IS_LIVE && task.submitted) requestTask(task, 'cancel').catch(() => {})
+    if (!task.managed && IS_LIVE && task.submitted) requestTask(task, 'cancel').catch(() => {})
     delete task.pendingResult
     active = null
     resetScene()

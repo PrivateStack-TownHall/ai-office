@@ -4,10 +4,10 @@
 
 | Lokasi | Data | Dampak operasional |
 | --- | --- | --- |
-| localStorage browser, `ai-office-tasks-v2` | Tugas dan hasil dari web | Riwayat melekat pada profil browser dan origin kantor. |
-| localStorage browser, `ai-office-telegram-read` | ID tugas Telegram yang sudah dibaca | Membuka kantor dari profil berbeda dapat menampilkan tanda baca berbeda. |
-| Memori proses Node.js | Antrean eksekusi dan pekerjaan web berdasarkan ID | Restart mengakhiri sesi pekerjaan web di memori. |
-| `applications/backend/.data/telegram.json` | Pemilik bot, posisi pembacaan pesan, tugas, laporan, antrean balasan, dan token terlindungi | File dibuat saat diperlukan. Cadangkan secara privat jika memakai integrasi bot. |
+| Firestore `tasks/{taskId}` & `tasks/{taskId}/reports/{agentName}` | Tugas web & salinan tugas Telegram (tanpa `chatId`/`messageId`), fase, log, provider/model AI, dan laporan per agen | Menjadi penyimpanan utama tugas; antrean tulis lokal di `.data/task-queue/` menjaga agar tulis tetap aman saat Firestore offline. |
+| Firestore `agentReports/{id}` | Arsip laporan agen selesai (data lama tetap dijaga utuh) | Disinkronkan melalui `.data/report-queue/`; tidak pernah menimpa atau menghapus data lama. |
+| `applications/backend/.data/telegram.json` | Pemilik bot, posisi pembacaan pesan (`offset`), antrean balasan (`outbox`), mapping `chatId`/`messageId`, dan token bot terlindungi DPAPI | Tetap lokal agar token DPAPI yang terikat akun Windows tidak pernah keluar ke cloud. |
+| localStorage browser (`ai-office-tasks-v2`, `ai-office-telegram-read`) | Mode demo offline dan tanda baca Telegram lokal | Mode live memakai backend/Firestore sebagai sumber utama. |
 
 Server mendengarkan pada loopback. Endpoint POST memeriksa host, origin, dan tipe konten. Bot menerima tugas dari chat pribadi pemilik yang sudah dipasangkan. Token bot dilindungi menggunakan Windows DPAPI untuk akun Windows yang menjalankan aplikasi. Brief, hasil, dan metadata di file JSON tetap dapat dibaca oleh pengguna yang memiliki akses file tersebut.
 

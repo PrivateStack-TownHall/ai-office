@@ -12,6 +12,12 @@ const help = 'Kirim tugas dalam chat ini. Vincent akan membagi pekerjaan dan men
 const dataPath = path.resolve(__dirname, '../../.data')
 const statePath = path.join(dataPath, 'telegram.json')
 
+function providerNote(job) {
+  if (!job?.provider) return ''
+  const label = job.model ? job.provider + ' · ' + job.model : job.provider
+  return job.fallbackFrom ? ' (fallback dari ' + job.fallbackFrom + ' ke ' + label + ')' : ' (' + label + ')'
+}
+
 // Only the Windows account running AI Office can decrypt the saved token.
 function protect(value, encrypt) {
   const operation = encrypt ? 'Protect' : 'Unprotect'
@@ -67,23 +73,30 @@ function createBridge(submit, options={}) {
   const file=options.path || statePath
   const api=options.api || telegramApi
   const encrypt=options.protect || protect
+  const onUpdate=options.onUpdate || (() => {})
+  const taskStore=options.taskStore || null
   const db=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{tasks:[],outbox:[]}
   let token, pairing, controller, warning, connecting=false, sending=false
   let working=false
   let revision=randomUUID()
 
-  function save(){
+  function save(changedTask){
     fs.mkdirSync(path.dirname(file),{recursive:true})
     const temp=file+'.tmp'
     fs.writeFileSync(temp, JSON.stringify(db), {mode:0o600})
     fs.renameSync(temp,file)
     revision=randomUUID()
+    if(changedTask && taskStore){
+      const {chatId, messageId, replyIds, ...publicTask} = changedTask
+      taskStore.save({...publicTask, channel:'telegram'})
+    }
+    onUpdate(revision)
   }
   function event(task,phase,text){
     task.phase=phase
     task.log.push(text)
     task.times.push(Date.now())
-    save()
+    save(task)
   }
   function pairLink(){
     pairing={key:randomBytes(24).toString('base64url'),expires:Date.now()+600000}
@@ -159,13 +172,14 @@ function createBridge(submit, options={}) {
     const sequence=Handoff.sequence(brief)
     const replyId=msg.reply_to_message?.message_id
     const parent=replyId && db.tasks.find(t=>t.chatId===chat && (t.messageId===replyId || t.replyIds?.includes(replyId)))
-    const needsMarco=!sequence && Handoff.asksForMarco(brief)
+    const sourceReq=!sequence ? Handoff.asksForSource(brief) : null
     const reports=Handoff.outputs(parent)
-    const source=needsMarco ? (replyId ? reports.find(r=>r.author==='Marco') : Handoff.latestMarco(db.tasks.filter(t=>t.chatId===chat))) :
-      (parent?.parts?.length===1 ? reports[0] : reports.at(-1))
-    if((needsMarco || replyId) && !source) return enqueue(chat,'Hasil sumber belum tersedia. Balas pesan tugas yang sudah selesai atau review terbaru dari Vincent.',msg.message_id)
+    const source=sourceReq
+      ? (replyId ? reports.find(r=>r.author===sourceReq.author) : Handoff.latestOutput(db.tasks.filter(t=>t.chatId===chat), sourceReq.author))
+      : (parent?.parts?.length===1 ? reports[0] : reports.at(-1))
+    if((sourceReq || replyId) && !source) return enqueue(chat,'Hasil sumber belum tersedia. Balas pesan tugas yang sudah selesai atau review terbaru dari Vincent.',msg.message_id)
     const direct=!source && !sequence && Handoff.directQuestion(brief)
-    const team=direct?[]:sequence?['Marco','Leticia']:needsMarco?['Leticia']:selectTeam(brief)
+    const team=direct ? [] : sequence ? [sequence.from, sequence.to] : sourceReq ? [sourceReq.target] : selectTeam(brief)
     const task={id:randomUUID(),agent:0,telegram:true,chatId:chat,messageId:msg.message_id,text:brief,source,sequence,
       log:[],times:[],read:false,phase:'Antrean',
       parts:team.map(name=>({agent:agents.indexOf(name),id:randomUUID()}))}
@@ -180,9 +194,21 @@ function createBridge(submit, options={}) {
   async function processTask(task){
     if(task.direct){
       event(task,'Bekerja','Vincent menyiapkan jawaban.')
-      task.result=Handoff.officeAnswer(task.text) || await submit({id:task.id,name:'Vincent',text:task.text})
+      const instant=Handoff.officeAnswer(task.text)
+      if(instant){
+        task.result=instant
+        task.provider='local'
+        task.model='office-faq'
+        enqueue(task.chatId,'Vincent\n\n'+task.result,task.messageId,task.id)
+        event(task,'Selesai','Vincent menjawab langsung.')
+        return
+      }
+      const directJob={id:task.id,name:'Vincent',text:task.text,channel:'telegram'}
+      task.result=await submit(directJob)
+      task.provider=directJob.provider
+      task.model=directJob.model
       enqueue(task.chatId,'Vincent\n\n'+task.result,task.messageId,task.id)
-      event(task,'Selesai','Vincent menjawab langsung.')
+      event(task,'Selesai','Vincent menjawab langsung'+providerNote(directJob)+'.')
       return
     }
     const team=task.parts.map(p=>agents[p.agent])
@@ -192,20 +218,24 @@ function createBridge(submit, options={}) {
       async function runPart(part,brief,source){
         if(part.delivered || part.error) return
         const name=agents[part.agent]
+        const partJob={id:part.id,name,text:brief,source,team:team.length>1 && !task.sequence?team:undefined,channel:'telegram'}
         try{
-          part.answer=await submit({id:part.id,name,text:brief,source,team:team.length>1 && !task.sequence?team:undefined})
+          part.answer=await submit(partJob)
           part.delivered=true
-          event(task,'Bekerja','Vincent menerima laporan '+name+'.')
+          part.provider=partJob.provider
+          part.model=partJob.model
+          event(task,'Bekerja','Vincent menerima laporan '+name+providerNote(partJob)+'.')
         }catch{
           part.error='Gagal memproses tugas.'
           event(task,'Bekerja','Laporan '+name+' gagal diproses.')
         }
       }
       if(task.sequence){
-        const [developer,reviewer]=task.parts
-        await runPart(developer,task.sequence.first,task.source)
-        if(developer.delivered){
-          await runPart(reviewer,task.sequence.second,{taskId:task.id,reportId:developer.id,author:'Marco',brief:task.sequence.first,result:developer.answer})
+        const [firstPart,secondPart]=task.parts
+        const firstAuthor=task.sequence.from || agents[firstPart.agent]
+        await runPart(firstPart,task.sequence.first,task.source)
+        if(firstPart.delivered){
+          await runPart(secondPart,task.sequence.second,{taskId:task.id,reportId:firstPart.id,author:firstAuthor,brief:task.sequence.first,result:firstPart.answer})
         }
       }else{
         await Promise.all(task.parts.map(part=>runPart(part,task.text,task.source)))
@@ -215,9 +245,12 @@ function createBridge(submit, options={}) {
     task.reviewStarted=true
     event(task,'Review','Semua laporan diterima. Vincent meninjau hasil tim.')
     const reports=task.parts.map(p=>({name:agents[p.agent],result:p.answer}))
-    task.result=await submit({id:task.id,name:'Vincent',text:task.text,reports})
+    const reviewJob={id:task.id,name:'Vincent',text:task.text,reports,channel:'telegram'}
+    task.result=await submit(reviewJob)
+    task.provider=reviewJob.provider
+    task.model=reviewJob.model
     enqueue(task.chatId,'Review Vincent\n\n'+task.result,task.messageId,task.id)
-    event(task,'Selesai','Vincent menyelesaikan review tim.')
+    event(task,'Selesai','Vincent menyelesaikan review tim'+providerNote(reviewJob)+'.')
   }
   async function drain(){
     if(working || !db.owner) return
@@ -227,7 +260,7 @@ function createBridge(submit, options={}) {
       while((task=db.tasks.findLast(t=>!t.result && !t.error))){
         try{await processTask(task)}
         catch{
-          task.error='Tugas gagal diproses. Periksa koneksi dan sesi Codex, lalu kirim ulang tugas.'
+          task.error='Tugas gagal diproses. Periksa koneksi dan konfigurasi AI, lalu kirim ulang tugas.'
           enqueue(task.chatId,task.error,task.messageId,task.id)
           event(task,'Gagal',task.error)
         }

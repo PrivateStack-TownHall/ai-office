@@ -11,6 +11,7 @@ export default function TaskComposer() {
   const [selected, setSelected] = useState([])
   const [brief, setBrief] = useState('')
   const [sourceIndex, setSourceIndex] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const briefRef = useRef(null)
 
   const sourceOptions = useMemo(
@@ -22,6 +23,7 @@ export default function TaskComposer() {
     if (!composerState.open) return
     setSelected(composerState.initialAgents)
     setBrief(composerState.text || '')
+    setSubmitting(false)
     if (composerState.initialSource) {
       const idx = sourceOptions.findIndex(
         s => s.taskId === composerState.initialSource.taskId && s.author === composerState.initialSource.author
@@ -48,19 +50,25 @@ export default function TaskComposer() {
     setSelected(prev => prev.includes(agentIndex) ? prev.filter(i => i !== agentIndex) : [...prev, agentIndex])
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    if (submitting) return
     const trimmed = brief.trim()
     if (!trimmed) {
       briefRef.current?.setCustomValidity('Isi deskripsi tugas terlebih dahulu.')
       briefRef.current?.reportValidity()
       return
     }
-    const chosenSource = sourceIndex === '' ? undefined : sourceOptions[Number(sourceIndex)]
-    const result = submitTask({text: trimmed, selectedIndices: selected, source: chosenSource})
-    if (result?.error) {
-      briefRef.current?.setCustomValidity(result.error)
-      briefRef.current?.reportValidity()
+    setSubmitting(true)
+    try {
+      const chosenSource = sourceIndex === '' ? undefined : sourceOptions[Number(sourceIndex)]
+      const result = await submitTask({text: trimmed, selectedIndices: selected, source: chosenSource})
+      if (result?.error) {
+        briefRef.current?.setCustomValidity(result.error)
+        briefRef.current?.reportValidity()
+      }
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -141,12 +149,12 @@ export default function TaskComposer() {
         </button>
         <small id="onlineTip">
           {IS_LIVE
-            ? 'Jawaban teks menggunakan sesi Codex di komputer ini.'
+            ? 'Tugas berjalan di backend lokal (tetap lanjut meski tab ditutup) dengan fallback multi-provider AI.'
             : 'Demo offline memakai contoh tersimpan. Untuk jawaban AI, jalankan Buka AI Office.cmd.'}
         </small>
         <div className="actions">
           <button className="secondary" type="button" onClick={closeComposer}>Batal</button>
-          <button className="primary">Kirim tugas</button>
+          <button className="primary" disabled={submitting}>{submitting ? 'Mengirim…' : 'Kirim tugas'}</button>
         </div>
       </form>
     </Modal>

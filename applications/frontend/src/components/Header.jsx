@@ -3,9 +3,22 @@ import {useOffice} from '../context/OfficeContext.jsx'
 import {useClock} from '../hooks/useClock.js'
 import PixelIcon from './PixelIcon.jsx'
 
+const PROVIDER_LABELS = {
+  codex: 'Codex',
+  gemini: 'Gemini',
+  'openai-compatible': 'OpenAI'
+}
+
+function formatModeLabel(providersInfo) {
+  if (!IS_LIVE) return 'Demo offline'
+  const active = providersInfo?.active || []
+  if (!active.length) return 'AI · Codex'
+  return 'AI · ' + active.map(name => PROVIDER_LABELS[name] || name).join(' + ')
+}
+
 export default function Header() {
   const clock = useClock()
-  const {telegram, setBotDialogOpen, openComposer} = useOffice()
+  const {telegram, providersInfo, setBotDialogOpen, openComposer} = useOffice()
 
   return (
     <header>
@@ -15,7 +28,7 @@ export default function Header() {
       </div>
       <div className="tools">
         {!IS_LIVE && <a id="liveLink" href={LIVE_ORIGIN + '/'}>Buka versi AI</a>}
-        <span className="mode" id="mode">{IS_LIVE ? 'AI · Codex' : 'Demo offline'}</span>
+        <span className="mode" id="mode">{formatModeLabel(providersInfo)}</span>
         <time id="clock">{clock}</time>
       </div>
       {IS_LIVE && (

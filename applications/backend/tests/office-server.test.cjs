@@ -252,3 +252,74 @@ test('report archive isolates corrupt spool files, deduplicates errors, and reco
   await archive.flush()
   assert.equal(archive.status(), 'emulator')
 })
+
+test('office server exposes /api/tasks and /events SSE stream for backend-managed tasks', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-office-sse-'))
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}))
+  const pagePath = path.join(dir, 'index.html')
+  fs.writeFileSync(pagePath, '<!doctype html><title>SSE</title>')
+
+  const tasks = []
+  let rev = 'rev-1'
+  const orchestrator = {
+    status: since => ({revision: rev, tasks: since === rev ? undefined : tasks}),
+    createWebTask: ({text}) => {
+      const task = {id: '33333333-3333-4333-8333-333333333333', text, agent: 1, phase: 'Antrean', log: [], times: [], read: false}
+      tasks.unshift(task)
+      rev = 'rev-2'
+      return {status: 201, task, created: [task]}
+    },
+    cancelTask: id => ({status: 200, task: tasks.find(x => x.id === id)}),
+    markRead: id => ({status: 200, task: tasks.find(x => x.id === id)})
+  }
+  const config = makeConfig(pagePath, 0)
+  const server = createOfficeServer({
+    config,
+    runner: {
+      status: () => ({parallel: 4, running: 0, queued: 0, providers: {active: ['codex', 'gemini'], order: ['codex', 'gemini'], agents: {}}}),
+      get: () => undefined,
+      enqueue: () => true,
+      cancel: () => {}
+    },
+    telegram: {status: () => ({connected: false, revision: 'tg-1', tasks: []}), connect: async () => {}, renew: () => {}},
+    archive: {status: () => 'emulator'},
+    orchestrator,
+    taskStore: {status: () => 'emulator'}
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  config.port = server.address().port
+  config.origin = 'http://127.0.0.1:' + config.port
+  t.after(() => { server.closeSse(); return new Promise(resolve => server.close(resolve)) })
+
+  const health = await (await fetch(config.origin + '/health')).json()
+  assert.deepEqual(health.providers.active, ['codex', 'gemini'])
+  assert.equal(health.taskStore, 'emulator')
+
+  // Open SSE stream and verify initial snapshot + live update broadcast
+  const ac = new AbortController()
+  t.after(() => ac.abort())
+  const sseRes = await fetch(config.origin + '/events', {signal: ac.signal})
+  assert.equal(sseRes.status, 200)
+  assert.match(sseRes.headers.get('content-type'), /text\/event-stream/)
+  const reader = sseRes.body.getReader()
+  const decoder = new TextDecoder()
+  const firstChunk = decoder.decode((await reader.read()).value)
+  assert.match(firstChunk, /event: snapshot/)
+  assert.match(firstChunk, /"codex","gemini"/)
+
+  const created = await fetch(config.origin + '/api/tasks', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', Origin: config.origin},
+    body: JSON.stringify({text: 'Buat pantun', selectedIndices: [1]})
+  })
+  assert.equal(created.status, 201)
+  server.broadcast('update')
+  const secondChunk = decoder.decode((await reader.read()).value)
+  assert.match(secondChunk, /event: update/)
+  assert.match(secondChunk, /Buat pantun/)
+  ac.abort()
+
+  const listed = await (await fetch(config.origin + '/api/tasks')).json()
+  assert.equal(listed.tasks.length, 1)
+  assert.equal((await fetch(config.origin + '/api/tasks?since=' + listed.revision)).status, 200)
+})

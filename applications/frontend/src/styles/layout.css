@@ -1,0 +1,163 @@
+/* Fit the office and its controls inside the visible viewport. */
+.officeShell {
+  --gutter: clamp(4px, .5vw, 10px);
+  --panel-width: clamp(330px, 27vw, 410px);
+  --gap: 16px;
+  --motion: 280ms cubic-bezier(.22,.8,.25,1);
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr);
+  padding: 0 var(--gutter) var(--gutter);
+  background: var(--bg);
+  overflow: clip;
+}
+.officeShell header {
+  width: 100%;
+  max-width: none;
+  height: clamp(54px, 8dvh, 78px);
+  justify-content: space-between;
+}
+.brand {gap: 11px}
+.brand canvas {
+  width: 39px;
+  height: 39px;
+  padding: 4px;
+  background: linear-gradient(145deg,#514369,#29253f);
+  border: 1px solid #726087;
+  border-radius: 11px;
+  image-rendering: pixelated;
+  box-shadow: inset 0 -3px #19182b;
+}
+.brand h1 {font-size: 25px; letter-spacing: -.8px}
+.panelToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 12px;
+  color: #e5e1fb;
+  border: 1px solid #464663;
+  border-radius: 11px;
+  background: #24263c;
+  font-size: 14px;
+}
+.panelToggle:hover {background: #34344e}
+.panelToggle canvas {width: 20px; image-rendering: pixelated}
+.panelArrow {font-size: 23px; line-height: 20px; color: var(--gold); transition: transform var(--motion)}
+.panelToggle[aria-expanded=false] .panelArrow {transform: rotate(180deg)}
+.officeShell main {
+  position: relative;
+  display: grid;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+  grid-template-columns: minmax(0,1fr) 0px;
+  grid-template-rows: minmax(0,1fr);
+  align-items: stretch;
+  gap: 0;
+  transition: grid-template-columns var(--motion), gap var(--motion);
+}
+.officeShell main.panelOpen {grid-template-columns: minmax(0,1fr) var(--panel-width); gap: var(--gap)}
+.stage {display: flex; flex-direction: column; min-height: 0; background: #161726}
+.mapFrame {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  overflow: clip;
+}
+/* Keep the artwork and the actors in one undistorted 16:9 coordinate space. */
+.mapFrame .scene {
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+.stagebar {flex: none; background: var(--panel); border-top: 1px solid var(--edge)}
+.stagebar .controls {flex-shrink: 0}
+#panel {
+  display: flex;
+  flex-direction: column;
+  width: var(--panel-width);
+  min-height: 0;
+  padding: 18px;
+  gap: 0;
+  transform: translateX(calc(100% + var(--gutter)));
+  visibility: hidden;
+  transition: transform var(--motion), visibility 0s linear 280ms;
+}
+.panelOpen #panel {transform: translateX(0); visibility: visible; transition-delay: 0s}
+.panelTools {flex: none; margin-bottom: 20px}
+.panelTools .tools {justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 14px}
+.panelTools .mode {font-size: 12px; padding: 5px 10px}
+.panelTools #clock {display: inline; font-size: 14px}
+.panelTools #telegram {font-size: 14px; padding: 5px 0}
+.panelTools #new {min-height: 44px; margin-top: 12px}
+#tabs {flex: none; gap: 0; justify-content: space-between; margin-bottom: 14px}
+#tabs button {font-size: 14px; padding: 0 1px 10px}
+.panelContent {min-height: 0; flex: 1; overflow: auto; padding: 3px; scrollbar-width: thin; overscroll-behavior: contain}
+.panelContent #list {max-height: none; overflow: visible}
+
+.panelBackdrop {display: none}
+.taskNotice {
+  position: absolute;
+  z-index: 200;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  width: min(420px, calc(100vw - 32px));
+  border: 1px solid #487c68;
+  border-radius: 14px;
+  box-shadow: 0 7px 25px #05061170;
+  background: #212c35;
+  animation: noticeIn 210ms ease-out;
+}
+.noticeBody {flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; text-align: left}
+.noticeBody > span:last-child {min-width: 0}
+.noticeBody strong {color: var(--green); font-size: 14px}
+.noticeBody small {display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #e1e4ed}
+.noticeMark {display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; color: #18271e; background: var(--green); font-size: 20px}
+.taskNotice.failed {border-color: #946541; background: #382c30}
+.failed .noticeMark {background: var(--gold)}
+.failed .noticeBody strong {color: var(--gold)}
+@keyframes noticeIn {from {opacity: 0; transform: translate(-50%,-12px)}}
+#detail .actions {position: sticky; bottom: -24px; margin: 16px -24px -24px; padding: 12px 24px 18px; background: var(--panel); border-top: 1px solid var(--edge); flex-wrap: wrap; gap: 8px}
+.doneButton {padding: 10px 14px; min-height: 44px; border: 1px solid #4f9778; background: #233d36; color: #90f3c0; border-radius: 10px}
+.doneButton:hover {background: #2e5045}
+@media (max-width: 880px) {
+  .officeShell main.panelOpen {grid-template-columns: minmax(0,1fr); gap: 0}
+  #panel {position: absolute; z-index: 120; inset: 0 0 0 auto; width: min(380px,100%); box-shadow: -10px 0 24px #080b1c66}
+  .panelBackdrop {display: block; position: absolute; inset: 0; background: #080a185e; z-index: 110}
+  .taskNotice {top: 62px}
+}
+@media (max-width: 620px) {
+  .brand canvas {width: 33px; height: 33px}
+  .brand h1 {font-size: 22px}
+  .panelToggle {font-size: 13px; padding: 6px 9px}
+  #panel {padding: 14px}
+  .panelTools .mode {font-size: 11px}
+  .panelTools #telegram,.panelTools #clock {font-size: 13px}
+  #tabs button {font-size: 13px}
+  .taskNotice {top: 60px}
+}
+@media (max-width: 480px) {
+  #detail .actions {bottom: -16px; margin: 16px -16px -16px; padding: 10px 16px 14px}
+}
+@media (max-height: 540px) {
+  .officeShell header {height: 46px}
+  .brand canvas {width: 31px; height: 31px}
+  .stagebar {min-height: 42px; padding: 4px 9px}
+  .panelTools {margin-bottom: 9px}
+  .panelTools #new {margin-top: 6px; min-height: 36px; padding: 6px 10px}
+  #panel {padding: 10px}
+  #tabs {margin-bottom: 7px}
+  .taskNotice {top: 48px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .officeShell main,#panel,.panelArrow {transition: none}
+  .taskNotice {animation: none}
+}

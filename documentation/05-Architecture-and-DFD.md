@@ -15,19 +15,22 @@ flowchart LR
 
 | Komponen | Lokasi | Tanggung jawab |
 | --- | --- | --- |
-| Modul bersama | `applications/shared/` | Daftar agen, peran, aturan pemilihan tim (`agents.js`), dan aturan penyerahan hasil (`handoff.js`). |
-| Antarmuka | `applications/frontend/src/` | React + Vite (JS): `constants/`, `utils/`, `services/`, `context/`, `hooks/`, `components/`, `layouts/`, `features/{tasks,team,telegram}/`, dan engine animasi imperatif `office-engine/`. |
+| Modul bersama | `applications/shared/` | Daftar agen, peran, aturan pemilihan tim (`agents.js`), dan aturan penyerahan hasil antar semua agen (`handoff.js`). |
+| Antarmuka | `applications/frontend/src/` | React + Vite (JS): `constants/`, `utils/`, `services/`, `context/`, `hooks/` (`useBackendEvents`, `useTelegram`, `useClock`, `useFullscreen`), `components/`, `layouts/`, `features/{tasks,team,telegram}/`, dan engine animasi imperatif `office-engine/`. |
 | Build | `applications/frontend/vite.config.js` | Mem-bundle React UI dan modul `applications/shared/` ke `dist/` (dengan aset statis dari `public/assets/`). |
-| Konfigurasi & runner | `applications/backend/src/config.cjs`, `codex-runner.cjs` | Pembacaan `.env`, resolusi Codex CLI, penyusunan prompt, antrean paralel, dan batas waktu proses. |
-| Server HTTP | `applications/backend/src/office-server.cjs` | Menyajikan halaman, memvalidasi permintaan, dan menghubungkan antrean, Telegram, serta arsip. |
-| Arsip laporan | `applications/backend/src/firebase/report-archive.cjs` | Menulis spool lokal dan menyinkronkan laporan ke Firestore saat diaktifkan. |
+| Multi-provider AI | `applications/backend/src/ai/` | Adapter modular (`codex.cjs`, `gemini.cjs`, `openai-compatible.cjs`) dan `provider-router.cjs` untuk pemilihan provider/model per agen serta fallback otomatis. |
+| Konfigurasi & runner | `applications/backend/src/config.cjs`, `codex-runner.cjs` | Pembacaan `.env`, penyusunan prompt, antrean paralel (maks. 4), batas waktu, pembatalan, dan pemanggilan router AI. |
+| Orkestrator & Firestore | `applications/backend/src/task-orchestrator.cjs`, `src/firebase/` | Orkestrasi penuh tugas web di backend, penyimpanan `tasks/{taskId}` + `reports/{agentId}` (`task-store.cjs`), serta arsip `agentReports` (`report-archive.cjs`). |
+| Server HTTP & SSE | `applications/backend/src/office-server.cjs` | Menyajikan `dist/`, endpoint `/health`, `/events` (SSE), `/api/tasks`, `/tasks` (kompatibel), dan `/telegram`. |
 | Bridge Telegram | `applications/backend/src/telegram/telegram.cjs` | Pemasangan pemilik, pengambilan pesan, delegasi, review, dan pengiriman balasan. |
 | Desain sumber | `designs/` | Denah aktif (`floor-plans/`), sprite aktif (`character-sprites/`), serta arsip referensi (`reference/`). |
 
 ## Kontrak lokal
 
-- `GET /` menyajikan halaman hasil build. `GET /health` melaporkan nama aplikasi, kapasitas paralel, jumlah proses aktif, panjang antrean, dan status arsip Firestore.
-- `POST /tasks` menerima JSON untuk memulai, memeriksa, atau membatalkan pekerjaan web berdasarkan ID. Untuk review tim, frontend mengirim laporan anggota ke peran Vincent.
+- `GET /` menyajikan `dist/index.html` dan aset statis dengan proteksi *path traversal*. `GET /health` melaporkan status antrean, provider AI aktif, `firestore`, dan `taskStore`.
+- `GET /events` membuka aliran **Server-Sent Events** (`snapshot` & `update`) untuk pembaruan real-time ke React UI.
+- `GET /api/tasks`, `POST /api/tasks`, `POST /api/tasks/:id/cancel`, dan `POST /api/tasks/:id/read` mengelola siklus penuh tugas web di backend.
+- `POST /tasks` tetap dipertahankan untuk kompatibilitas pekerjaan tunggal berbasis ID.
 - `POST /telegram` menangani status, pemasangan, dan pembaruan tautan pasangan. Permintaan dari frontend menggunakan origin server yang sama.
 
 Runtime saat ini adalah satu proses Node.js lokal di `applications/backend/src/`.

@@ -42,7 +42,7 @@ const Handoff = (() => {
     const explicitOther = specialists.find(name => name !== author && new RegExp('\\b' + name + '\\b', 'i').test(input))
     if (explicitOther) return {author, target: explicitOther}
     const inferred = selectTeam(input).find(name => name !== author)
-    return {author, target: inferred || 'Leticia'}
+    return {author, target: inferred || 'Nancy'}
   }
 
   function asksForMarco(text) {
@@ -74,7 +74,7 @@ const Handoff = (() => {
 
   function directQuestion(text) {
     if (officeAnswer(text)) return true
-    if (/\b(jacky|clarisa|marco|leticia|kode|coding|riset|desain|uji|review|analisis|pantun|debug|program|tes|poster|api|javascript|python)\b/i.test(text)) return false
+    if (/\b(jacky|clara|marco|nancy|kode|coding|riset|desain|uji|review|analisis|pantun|debug|program|tes|poster|api|javascript|python)\b/i.test(text)) return false
     return /^(?:vincent[, ]+)?(?:apa|siapa|bagaimana|gimana|kenapa|mengapa|kapan|berapa|jelaskan)\b/i.test(text.trim()) || /^vincent[, ]+jawab\b/i.test(text.trim())
   }
 

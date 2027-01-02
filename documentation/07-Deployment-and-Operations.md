@@ -28,7 +28,11 @@ Server membaca applications/backend/.env saat mulai. Jika file hilang, salin .en
 | Variabel | Kapan diisi |
 | --- | --- |
 | TELEGRAM_BOT_TOKEN | Opsional untuk pemasangan awal melalui file. Jika sudah memasukkan token di panel, kosongkan. Setelah server berhasil menyimpan token dengan DPAPI, kosongkan juga salinan teks di .env. Server memakai token tersimpan pada startup berikutnya. |
-| CODEX_EXECUTABLE | Opsional bila lokasi codex.exe perlu ditentukan manual. Secara default server mencari instalasi lokal. |
+| AI_FALLBACK_ORDER | Urutan fallback otomatis provider AI, default `codex,gemini,openai-compatible`. |
+| CODEX_ENABLED / CODEX_EXECUTABLE / CODEX_MODEL | Pengaturan Codex CLI (`CODEX_ENABLED=true` default). |
+| GEMINI_API_KEY / GEMINI_MODEL | Isi `GEMINI_API_KEY` untuk mengaktifkan Gemini API (default `gemini-2.5-flash`). |
+| OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL | Untuk OpenAI, OpenRouter, atau Ollama lokal (mis. `OPENAI_BASE_URL=http://127.0.0.1:11434/v1`). |
+| AI_AGENT_VINCENT .. AI_AGENT_LETICIA | Opsional, atur `provider` atau `provider:model` berbeda per agen (mis. `AI_AGENT_JACKY=gemini:gemini-2.5-flash`). |
 
 Simpan token pribadi. Saat .env kosong, login Codex dan pemasangan lewat panel tetap berfungsi. Gunakan satu instance AI Office per bot.
 

@@ -38,6 +38,9 @@ function loadConfig(overrides = {}) {
   const ai = {
     codexEnabled: envOr('CODEX_ENABLED').toLowerCase() !== 'false',
     codexModel: envOr('CODEX_MODEL'),
+    geminiAuth: envOr('GEMINI_AUTH').toLowerCase(),
+    geminiExecutable: envOr('GEMINI_EXECUTABLE') || 'agy.exe',
+    geminiOAuthModel: envOr('GEMINI_OAUTH_MODEL') || 'gemini-4-neon-low',
     geminiApiKey: envOr('GEMINI_API_KEY'),
     geminiModel: envOr('GEMINI_MODEL') || 'gemini-2.5-flash',
     geminiBaseUrl: envOr('GEMINI_BASE_URL') || 'https://generativelanguage.googleapis.com/v1beta',
@@ -51,9 +54,9 @@ function loadConfig(overrides = {}) {
     agentSpecs: {
       Vincent: envOr('AI_AGENT_VINCENT'),
       Jacky: envOr('AI_AGENT_JACKY'),
-      Clarisa: envOr('AI_AGENT_CLARISA'),
+      Clara: envOr('AI_AGENT_CLARA') || envOr('AI_AGENT_CLARISA'),
       Marco: envOr('AI_AGENT_MARCO'),
-      Leticia: envOr('AI_AGENT_LETICIA')
+      Nancy: envOr('AI_AGENT_NANCY') || envOr('AI_AGENT_LETICIA')
     }
   }
 

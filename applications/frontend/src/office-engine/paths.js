@@ -1,57 +1,65 @@
-// Routes follow the visible room doors and pass around the briefing partitions.
-export const OFFICE_PATHS = {
-  Jacky: [[26, 38], [29, 40], [31, 36], [31, 32], [35, 31]],
-  Clarisa: [[26, 38], [29, 41], [30, 68], [28, 83], [22, 74]],
-  Marco: [[26, 38], [30, 41], [30, 69], [70, 69], [72, 86], [80, 74]],
-  Leticia: [[26, 38], [30, 41], [30, 69], [70, 69], [70, 45], [76, 41], [80, 33], [84, 29]]
+// Waypoints are foot positions in percentages of the widescreen floor plan.
+const hallY = 56
+const officeExits = {
+  Vincent: [[16.4, 31], [16.4, 39], [30, 46], [31, hallY]],
+  Jacky: [[29, 29], [31, 38], [31, hallY]],
+  Clara: [[17.8, 88], [24, 88], [27, 81], [27, 65], [31, hallY]],
+  Marco: [[84.8, 88], [76, 88], [73, 81], [73, 65], [69, hallY]],
+  Nancy: [[83.7, 29], [83.7, 39], [70, 46], [69, hallY]]
 }
+
+// A visitor returns through the same doorway used to leave the host's office.
+function visitOffice(visitor, host, destination) {
+  return [...officeExits[visitor], ...officeExits[host].toReversed(), destination]
+}
+
+export const OFFICE_PATHS = Object.fromEntries(
+  ['Jacky', 'Clara', 'Marco', 'Nancy'].map(name => [
+    name, [...officeExits.Vincent, ...officeExits[name].toReversed()]
+  ])
+)
 
 export const MEETING_PATHS = {
-  Vincent: [[24, 37], [28, 41], [30, 49], [30, 56], [39, 56], [43, 51]],
-  Jacky: [[39, 31], [40, 43], [40, 58]],
-  Clarisa: [[27, 83], [29, 73], [31, 68], [38, 68], [43, 68]],
-  Marco: [[72, 86], [70, 69], [68, 61], [62, 68], [57, 68]],
-  Leticia: [[76, 41], [72, 45], [70, 54], [68, 57], [61, 58]]
+  Vincent: [...officeExits.Vincent.slice(0, 3), [31, 49], [36.5, 49], [40, 44.5], [50, 44.5]],
+  Jacky: [...officeExits.Jacky.slice(0, 2), [31, 50], [38, 52], [40.95, 53.25]],
+  Clara: [...officeExits.Clara, [45.5, hallY], [45.5, 62.1]],
+  Marco: [...officeExits.Marco, [54.5, hallY], [54.5, 62.1]],
+  Nancy: [...officeExits.Nancy.slice(0, 3), [69, 50], [62, 52], [59.05, 53.25]]
 }
 
-export const LOUNGE_PATHS = {
-  Vincent: [[24, 37], [28, 41], [30, 49], [30, 68], [50, 69]],
-  Jacky: [[39, 31], [40, 43], [40, 68], [50, 69]],
-  Clarisa: [[27, 83], [29, 73], [31, 68], [50, 69]],
-  Marco: [[72, 86], [70, 69], [50, 69]],
-  Leticia: [[76, 41], [72, 45], [70, 55], [70, 69], [50, 69]]
-}
+export const LOUNGE_PATHS = Object.fromEntries(
+  Object.entries(officeExits).map(([name, exit]) => [
+    name, [...exit, [exit.at(-1)[0], 67.5], [50, 67.5]]
+  ])
+)
 
-export const PLAZA_PATHS = {
-  Vincent: [[24, 37], [28, 41], [30, 49], [30, 56], [39, 56]],
-  Jacky: [[39, 31], [40, 43], [40, 58]],
-  Clarisa: [[27, 83], [29, 73], [30, 69], [38, 64]],
-  Marco: [[72, 86], [70, 69], [68, 61], [61, 58]],
-  Leticia: [[76, 41], [72, 45], [70, 54], [68, 58]]
+export const PLAZA_PATHS = officeExits
+
+// The passage below the meeting chairs connects the two side aisles.
+export function doorRoute(agentName, doorX) {
+  const exit = officeExits[agentName]
+  const side = exit.at(-1)[0]
+  const targetSide = doorX < 50 ? 31 : 69
+  const crossing = side === targetSide ? [] : [[side, 69], [targetSide, 69]]
+  return [...exit, ...crossing, [targetSide, 50], [doorX, 50]]
 }
 
 export const VISIT_PATHS = {
-  Marco: [[72, 86], [70, 69], [70, 45], [76, 41], [80, 33]],
-  Clarisa: [[27, 83], [29, 73], [30, 68], [30, 48], [28, 41], [26, 38]],
-  Jacky: [[39, 31], [42, 31], [70, 31], [76, 31]],
-  Leticia: [[76, 41], [72, 45], [70, 55], [70, 69], [70, 82]],
-  Vincent: [[24, 37], [29, 41], [30, 69], [28, 83]]
+  Marco: visitOffice('Marco', 'Nancy', [84.2, 25.5]),
+  Clara: visitOffice('Clara', 'Vincent', [13.3, 26]),
+  Jacky: visitOffice('Jacky', 'Nancy', [84.2, 25.5]),
+  Nancy: visitOffice('Nancy', 'Marco', [82.5, 80]),
+  Vincent: visitOffice('Vincent', 'Clara', [15.4, 80])
 }
-
-export const SMALL_TALK = [
-  ['Ngopi dulu?', 'Boleh!', 'Kopi susu?', 'Pas banget!'],
-  ['Lihat senjanya!', 'Bagus ya!', 'Foto dulu?', 'Ayo!'],
-  ['Mau camilan?', 'Ada apa?', 'Roti cokelat.', 'Makasih!'],
-  ['Kopinya enak!', 'Racikan baru.', 'Bagi resep?', 'Tentu!']
-]
 
 export function briefingPose(agentName) {
-  if (agentName === 'Jacky') return 'idleright'
-  if (agentName === 'Leticia') return 'idleleft'
-  return 'idleup'
+  if (agentName === 'Vincent') return 'idledown'
+  if (agentName === 'Jacky') return 'seatRight'
+  if (agentName === 'Nancy') return 'seatLeft'
+  return 'seatUp'
 }
 
-// Each waypoint marks the character's feet, as percentages of the 3:2 floor plan.
+// Each waypoint marks the character's feet, as percentages of the 16:9 floor plan.
 export function segmentTime([x, y], [endX, endY]) {
-  return Math.hypot(endX - x, (endY - y) / 1.5) * 40
+  return Math.hypot(endX - x, (endY - y) * 9 / 16) * 40
 }

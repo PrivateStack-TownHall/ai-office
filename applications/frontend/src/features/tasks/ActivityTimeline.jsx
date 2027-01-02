@@ -1,19 +1,27 @@
 import {useOffice} from '../../context/OfficeContext.jsx'
 import {formatEventClock, formatFullDateTime} from '../../utils/formatTime.js'
 import {getTimelineEvents} from '../../utils/taskHelpers.js'
+import Modal from '../../components/Modal.jsx'
+import DialogHeading from '../../components/DialogHeading.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 
-export default function ActivityTimeline() {
+export default function ActivityTimeline({open, onClose}) {
   const {tasks, openTask} = useOffice()
-  const events = getTimelineEvents(tasks)
+  const events = open ? getTimelineEvents(tasks) : []
+
+  function showTask(task) {
+    onClose()
+    openTask(task)
+  }
 
   return (
-    <div id="timeline">
-      <h2>Riwayat aktivitas</h2>
+    <Modal id="timeline" open={open} onClose={onClose} titleId="timelineTitle">
+      <DialogHeading title="Riwayat aktivitas" titleId="timelineTitle"
+        closeLabel="Tutup riwayat aktivitas" onClose={onClose} />
       <div id="entries">
         {!events.length && <EmptyState text="Belum ada aktivitas tugas" />}
         {events.map((event, index) => (
-          <button key={event.task.id + '-' + index} type="button" className="event" onClick={() => openTask(event.task)}>
+          <button key={event.task.id + '-' + index} type="button" className="event" onClick={() => showTask(event.task)}>
             <time title={formatFullDateTime(event.time)}>{formatEventClock(event.time)}</time>
             <span>
               {event.text}
@@ -22,6 +30,6 @@ export default function ActivityTimeline() {
           </button>
         ))}
       </div>
-    </div>
+    </Modal>
   )
 }

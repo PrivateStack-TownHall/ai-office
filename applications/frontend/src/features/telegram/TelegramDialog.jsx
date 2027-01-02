@@ -1,6 +1,7 @@
 import {useRef, useState} from 'react'
 import {useOffice} from '../../context/OfficeContext.jsx'
 import Modal from '../../components/Modal.jsx'
+import DialogHeading from '../../components/DialogHeading.jsx'
 
 export default function TelegramDialog() {
   const {botDialogOpen, setBotDialogOpen, telegram} = useOffice()
@@ -36,10 +37,7 @@ export default function TelegramDialog() {
 
   return (
     <Modal id="botDialog" open={botDialogOpen} onClose={handleClose} titleId="botTitle">
-      <div className="heading">
-        <h2 id="botTitle">Telegram</h2>
-        <button type="button" className="close" aria-label="Tutup" onClick={handleClose}>×</button>
-      </div>
+      <DialogHeading title="Telegram" titleId="botTitle" onClose={handleClose} />
 
       {showForm ? (
         <form id="botForm" onSubmit={handleSubmit}>
@@ -110,7 +108,7 @@ export default function TelegramDialog() {
           )}
           {botState.connected && (
             <p id="botExample">
-              Kirim pesan pribadi ke bot untuk memberi tugas. Contoh “Jacky dan Clarisa, buat konsep poster kopi pagi.”
+              Kirim pesan pribadi ke bot untuk memberi tugas. Contoh “Jacky dan Clara, buat konsep poster kopi pagi.”
             </p>
           )}
         </div>

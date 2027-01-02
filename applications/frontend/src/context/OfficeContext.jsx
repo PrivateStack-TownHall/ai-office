@@ -36,6 +36,13 @@ export function OfficeProvider({children}) {
     seenTelegramRef.current = new Set(Array.isArray(saved) ? saved : [])
   }
 
+  const reviewed = useRef(null)
+  if (!reviewed.current) {
+    const ids = readStorage('ai-office-reviewed', [])
+    reviewed.current = new Set(Array.isArray(ids) ? ids : [])
+    for (const task of tasksRef.current) task.acknowledged = reviewed.current.has(task.id)
+  }
+
   const [version, setVersion] = useState(0)
   const [avatars, setAvatars] = useState(() => AGENT_DEFS.map(() => ''))
   const [providersInfo, setProvidersInfo] = useState(null)
@@ -98,6 +105,7 @@ export function OfficeProvider({children}) {
       if (isTelegram && remote.sequence && remote.parts?.length >= 2 && !remote.parts[0].delivered) {
         remote.parts[1].submitted = false
       }
+      remote.acknowledged = reviewed.current.has(remote.id)
       const local = tasks.find(t => t.id === remote.id)
       if (local) {
         const parts = local.parts
@@ -164,6 +172,16 @@ export function OfficeProvider({children}) {
     setDetailState(prev => ({...prev, open: false, expandPart: null}))
   }, [])
 
+  const acknowledgeTask = useCallback(task => {
+    if (task.result && task.phase === 'Selesai') {
+      task.acknowledged = true
+      reviewed.current.add(task.id)
+      writeStorage('ai-office-reviewed', [...reviewed.current].slice(-200))
+      persistAndRender()
+    }
+    closeDetail()
+  }, [closeDetail, persistAndRender])
+
   const readResult = useCallback(task => {
     task.read = true
     if (task.telegram) markTelegramRead(task)
@@ -171,10 +189,7 @@ export function OfficeProvider({children}) {
     setReadingTask(task)
     setView('inbox')
     persistAndRender()
-    if (document.fullscreenElement) document.exitFullscreen()
-    if (matchMedia('(max-width:880px)').matches) {
-      document.getElementById('panel')?.scrollIntoView({block: 'start'})
-    }
+
   }, [markTelegramRead, persistAndRender])
 
   const openLatestUnread = useCallback(() => {
@@ -308,6 +323,7 @@ export function OfficeProvider({children}) {
     closeComposer,
     openTask,
     closeDetail,
+    acknowledgeTask,
     readResult,
     openLatestUnread,
     togglePause,
@@ -318,7 +334,7 @@ export function OfficeProvider({children}) {
     engine, version, avatars, providersInfo, activeTask, activeStep, breakStatuses, loadError,
     paused, view, readingTask, composerState, detailState, botDialogOpen,
     telegram, selectView, openComposer, closeComposer, openTask, closeDetail,
-    readResult, openLatestUnread, togglePause, handleAgentClick, submitTask, cancelTask
+    acknowledgeTask, readResult, openLatestUnread, togglePause, handleAgentClick, submitTask, cancelTask
   ])
 
   return <OfficeContext.Provider value={value}>{children}</OfficeContext.Provider>

@@ -23,6 +23,8 @@ export const ICONS = {
   ],
   pause: ['.........','.sss.sss.','.sss.sss.','.sss.sss.','.sss.sss.','.sss.sss.','.sss.sss.','.sss.sss.','.........'],
   play: ['.........','..s......','..sss....','..sssss..','..ssssss.','..sssss..','..sss....','..s......','.........'],
+  panel: ['sssssssssss','s.....s...s','s.....s...s','s.....s.s.s','s.....s...s','s.....s.s.s','s.....s...s','s.....s...s','sssssssssss'],
+  shrink: ['...s...s...','...s...s...','...s...s...','ssss...ssss','...........','...........','ssss...ssss','...s...s...','...s...s...','...s...s...'],
   expand: ['ssss...ssss','s.........s','s.........s','s.........s','...........','...........','...........','s.........s','s.........s','s.........s','ssss...ssss'],
   inbox: ['....ttttt....','...tsssstt...','..tssssssst..','.tsssssssstt.','ttttttttttttt','tpppppppppppt','tpppppppppppt','tpvvvvvvvvvpt','tvvvvvvvvvvvt','ttttttttttttt']
 }

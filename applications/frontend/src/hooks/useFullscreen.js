@@ -1,19 +1,32 @@
 import {useEffect, useState} from 'react'
 
 export function useFullscreen(targetRef) {
-  const [active, setActive] = useState(Boolean(document.fullscreenElement))
-  const enabled = Boolean(document.fullscreenEnabled)
+  const [active, setActive] = useState(false)
+  const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
-    const onChange = () => setActive(Boolean(document.fullscreenElement))
+    const onChange = () => setActive(document.fullscreenElement === targetRef.current)
+    const onKey = event => {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) setExpanded(false)
+    }
     document.addEventListener('fullscreenchange', onChange)
-    return () => document.removeEventListener('fullscreenchange', onChange)
-  }, [])
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [targetRef])
 
-  function toggle() {
-    if (document.fullscreenElement) document.exitFullscreen()
-    else targetRef.current?.requestFullscreen()
+  async function toggle() {
+    if (expanded) return setExpanded(false)
+    if (active) return document.exitFullscreen()
+    try {
+      await targetRef.current.requestFullscreen()
+    } catch {
+      // Embedded browsers may only allow a viewport-sized focus view.
+      setExpanded(true)
+    }
   }
 
-  return {enabled, active, toggle}
+  return {active: active || expanded, toggle}
 }

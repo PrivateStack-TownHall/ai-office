@@ -47,7 +47,7 @@ function validateStartPayload({name, text, team, reports, source}) {
   if (!Agents.isValidAgent(name) || typeof text !== 'string' || !text.trim() || text.length > 500) {
     return {status: 400, body: {}}
   }
-  if (source !== undefined && (!source || !Agents.isValidAgent(source.author) ||
+  if (source !== undefined && (!source || !Agents.isValidAgent(Agents.currentName(source.author)) ||
       typeof source.taskId !== 'string' || typeof source.brief !== 'string' ||
       typeof source.result !== 'string' || !source.result.trim())) {
     return {status: 400, body: {error: 'Lampiran hasil tugas tidak lengkap.'}}

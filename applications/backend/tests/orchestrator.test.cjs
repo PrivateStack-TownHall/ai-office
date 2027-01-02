@@ -74,7 +74,7 @@ test('task store persists tasks and subcollection reports without touching exist
 
   assert.equal(collections.get('tasks').has('t1'), true)
   assert.equal(collections.get('tasks/t1/reports').get('Jacky').provider, 'gemini')
-  assert.equal(collections.get('tasks/t1/reports').get('Clarisa').model, 'codex-cli')
+  assert.equal(collections.get('tasks/t1/reports').get('Clara').model, 'codex-cli')
   assert.equal(collections.get('agentReports').has('legacy-1'), true)
 
   const loaded = await store.loadInitial()
@@ -118,11 +118,11 @@ test('orchestrator executes single specialist directly, team in parallel with Vi
   const team = orchestrator.createWebTask({text: 'Konsep landing page', selectedIndices: [2, 3]})
   assert.equal(team.status, 201)
   await until(() => team.task.phase === 'Selesai')
-  assert.deepEqual(submitted.slice(1).map(j => j.name).sort(), ['Clarisa', 'Marco', 'Vincent'])
+  assert.deepEqual(submitted.slice(1).map(j => j.name).sort(), ['Clara', 'Marco', 'Vincent'])
   assert.equal(team.task.parts.every(p => p.delivered), true)
 
-  // 3. Generalized 2-step sequence: Jacky -> Clarisa
-  const seq = orchestrator.createWebTask({text: 'Jacky riset kopi lalu Clarisa buat konsep poster'})
+  // 3. Generalized 2-step sequence: Jacky -> Clara
+  const seq = orchestrator.createWebTask({text: 'Jacky riset kopi lalu Clara buat konsep poster'})
   assert.equal(seq.status, 201)
   assert.equal(seq.created.length, 2)
   const [step1, step2] = seq.created

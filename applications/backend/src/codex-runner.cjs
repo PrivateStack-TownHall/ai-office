@@ -2,6 +2,7 @@ const Agents = require('../../shared/agents.js')
 const Handoff = require('../../shared/handoff.js')
 const {createCodexProvider, summarizeErrorText} = require('./ai/providers/codex.cjs')
 const {createGeminiProvider} = require('./ai/providers/gemini.cjs')
+const {createGeminiOAuthProvider} = require('./ai/providers/gemini-oauth.cjs')
 const {createOpenAICompatibleProvider} = require('./ai/providers/openai-compatible.cjs')
 const {createProviderRouter} = require('./ai/provider-router.cjs')
 
@@ -33,13 +34,15 @@ function createDefaultRouter(options) {
   })
   if (ai.codexEnabled === false) codex.enabled = false
 
-  const gemini = createGeminiProvider({
-    apiKey: ai.geminiApiKey || '',
-    model: ai.geminiModel || 'gemini-2.5-flash',
-    baseUrl: ai.geminiBaseUrl || 'https://generativelanguage.googleapis.com/v1beta',
-    fetchFn,
-    logger
-  })
+  const gemini = ai.geminiAuth === 'oauth'
+    ? createGeminiOAuthProvider({cli: ai.geminiExecutable, model: ai.geminiOAuthModel, env, logger})
+    : createGeminiProvider({
+      apiKey: ai.geminiApiKey || '',
+      model: ai.geminiModel || 'gemini-2.5-flash',
+      baseUrl: ai.geminiBaseUrl || 'https://generativelanguage.googleapis.com/v1beta',
+      fetchFn,
+      logger
+    })
 
   const openai = createOpenAICompatibleProvider({
     apiKey: ai.openaiApiKey || '',

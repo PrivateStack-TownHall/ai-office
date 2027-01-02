@@ -48,6 +48,8 @@ export async function loadAgentSprites(agentName) {
     return pose
   }
 
+  const clips = (x, y, width, height, step = width) =>
+    Array.from({length: 4}, (_, i) => frame(Math.round(x + step * i), y, width, height))
   const poses = {}
   const starts = [256, 573, 889, 1213]
   const ends = [561, 879, 1204, 1525]
@@ -61,12 +63,32 @@ export async function loadAgentSprites(agentName) {
       })
     }
   }
-  const talk = agentName === 'Jacky' ? 1218 : 902
-  poses.talk = Array.from({length: 4}, (_, i) => frame(talk + 76 * i, 474, 76, 120))
-  poses.done = Array.from({length: 4}, (_, i) => frame(395 + 90 * i, 676, 90, 134))
-  poses.work = agentName === 'Jacky'
-    ? Array.from({length: 4}, (_, i) => frame(612 + 93 * i, 466, 93, 128))
-    : Array.from({length: 4}, (_, i) => frame(1217 + 77 * i, 470, 77, 124))
+
+  const jacky = agentName === 'Jacky'
+  const talkX = jacky ? 1218 : 902
+  const thinkX = jacky ? 902 : 604
+  const talkStep = 76
+  const thinkStep = jacky ? 76 : 72
+  poses.talk = clips(talkX, 470, 76, 130, talkStep)
+  poses.thinking = clips(thinkX, 470, thinkStep, 130, thinkStep)
+
+  const workFrames = jacky
+    ? clips(604, 470, 72, 130, 72)
+    : clips(258, 470, 83, 130, 83)
+  poses.work = workFrames
+  poses.research = jacky ? clips(14, 470, 110, 132, 116) : clips(1218, 470, 76, 130, 76)
+  poses.design = agentName === 'Clara' ? workFrames : clips(258, 470, 83, 130, 83)
+  poses.review = clips(13, 676, 90, 136, 90)
+  poses.done = clips(395, 676, 90, 136, 90)
+  poses.success = poses.done
+  poses.error = clips(773, 676, 90, 136, 90)
+  poses.phone = clips(1158, 676, 90, 136, 90)
+  poses.rest = clips(758, 883, 112, 110, 113)
+  const expressionNames = ['normal', 'happy', 'laugh', 'thinking', 'surprised', 'sad', 'angry', 'confused']
+  poses.expressions = Object.fromEntries(expressionNames.map((name, index) => [
+    name,
+    [frame(13 + index * 92, 887, 86, 86)]
+  ]))
 
   return {
     poses,

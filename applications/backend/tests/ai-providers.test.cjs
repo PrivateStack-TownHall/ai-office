@@ -46,7 +46,7 @@ test('openai-compatible provider supports local baseUrl without key and remote w
     }
   })
   assert.equal(ollama.enabled, true)
-  const res = await ollama.generate({prompt: 'Tes', agentName: 'Clarisa'})
+  const res = await ollama.generate({prompt: 'Tes', agentName: 'Clara'})
   assert.deepEqual(res, {text: 'Jawaban Ollama', provider: 'openai-compatible', model: 'llama3.2'})
   assert.equal(calls[0].url, 'http://127.0.0.1:11434/v1/chat/completions')
   assert.equal(calls[0].init.headers.Authorization, undefined)

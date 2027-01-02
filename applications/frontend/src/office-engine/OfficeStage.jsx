@@ -2,13 +2,14 @@ import {useEffect, useRef, useState} from 'react'
 import {AGENT_DEFS} from '../constants/agents.js'
 import {IDLE_MESSAGE} from '../constants/config.js'
 import {useOffice} from '../context/OfficeContext.jsx'
-import {useFullscreen} from '../hooks/useFullscreen.js'
+
 import {ROOMS} from '../constants/rooms.js'
 import {getAgentStatus, getLatestMessage, getUnreadTasks} from '../utils/taskHelpers.js'
 import PixelIcon from '../components/PixelIcon.jsx'
+import {NPC_STATIONS} from './npcStations.js'
 import ActivityTimeline from '../features/tasks/ActivityTimeline.jsx'
 
-export default function OfficeStage() {
+export default function OfficeStage({fullscreen}) {
   const {
     engine,
     tasks,
@@ -21,11 +22,21 @@ export default function OfficeStage() {
     handleAgentClick,
     openLatestUnread
   } = useOffice()
-  const stageRef = useRef(null)
+
   const actorRefs = useRef(AGENT_DEFS.map(() => ({})))
+  const [visitMessage, setVisitMessage] = useState('')
+  const visitTimer = useRef(null)
+  useEffect(() => () => clearTimeout(visitTimer.current), [])
+
+  function visitNpc(station) {
+    setVisitMessage(engine.requestNpcVisit(station))
+    clearTimeout(visitTimer.current)
+    visitTimer.current = setTimeout(() => setVisitMessage(''), 3200)
+  }
+
   const [showRooms, setShowRooms] = useState(false)
   const [showTimeline, setShowTimeline] = useState(false)
-  const {enabled: fullscreenEnabled, active: fullscreenActive, toggle: toggleFullscreen} = useFullscreen(stageRef)
+  const {active: fullscreenActive, toggle: toggleFullscreen} = fullscreen
 
   useEffect(() => {
     AGENT_DEFS.forEach((agent, index) => {
@@ -60,50 +71,66 @@ export default function OfficeStage() {
   }, [activeTask, activeStep, tasks, breakStatuses])
 
   const unreadCount = getUnreadTasks(tasks).length
-  const statusText = loadError || getLatestMessage(tasks, activeTask, paused, IDLE_MESSAGE)
+  const statusText = loadError || visitMessage || getLatestMessage(tasks, activeTask, paused, IDLE_MESSAGE)
   const fullscreenLabel = fullscreenActive ? 'Keluar dari layar penuh' : 'Layar penuh'
 
   return (
-    <div ref={stageRef} className={'stage' + (paused ? ' paused' : '')} id="stage">
-      <div className={'scene' + (showRooms ? ' showRooms' : '')} id="scene">
-        <img
-          className="room"
-          alt="Denah kantor pixel art dengan kantor Vincent di kiri atas, papan delegasi di tengah, dan ruang kerja agen di sekelilingnya"
-          src="/assets/floor-plans/briefing.png"
-        />
-        {ROOMS.map(([text, x, y]) => (
-          <span key={text} className="roomName" style={{left: x + '%', top: y + '%'}}>
-            {text}
-          </span>
-        ))}
-        <button
-          id="mailbox"
-          hidden={unreadCount === 0}
-          title={unreadCount + ' hasil belum dibaca. Buka hasil terbaru.'}
-          aria-label={unreadCount + ' hasil belum dibaca. Buka hasil terbaru.'}
-          onClick={openLatestUnread}
-        >
-          <PixelIcon name="mail" />
-          <span id="mailCount">{unreadCount}</span>
-        </button>
-        {AGENT_DEFS.map((agent, index) => (
+    <div className={'stage' + (paused ? ' paused' : '')} id="stage">
+      <div className="mapFrame">
+        <div className={'scene' + (showRooms ? ' showRooms' : '')} id="scene">
+          <img
+            className="room"
+            alt="Denah kantor dengan Harbour Bridge di jendela kiri dan Opera House di kanan. Dua sofa tiga dudukan menghadap jendela. Papan delegasi di tengah dan pantry di bawahnya."
+            src="/assets/floor-plans/briefing-sydney.png?v=2"
+          />
+          {ROOMS.map(([text, x, y]) => (
+            <span key={text} className="roomName" style={{left: x + '%', top: y + '%'}}>
+              {text}
+            </span>
+          ))}
           <button
-            key={agent.name}
-            type="button"
-            ref={el => { actorRefs.current[index].button = el }}
-            className="actor"
-            aria-label={'Beri tugas kepada ' + agent.name}
-            onClick={() => handleAgentClick(index)}
+            id="mailbox"
+            hidden={unreadCount === 0}
+            title={unreadCount + ' hasil belum dibaca. Buka hasil terbaru.'}
+            aria-label={unreadCount + ' hasil belum dibaca. Buka hasil terbaru.'}
+            onClick={openLatestUnread}
           >
-            <canvas ref={el => { actorRefs.current[index].canvas = el }} />
-            <PixelIcon name="mug" className="mug" aria-hidden="true" />
-            <span className="label"><i className="dot" />{agent.name}</span>
-            <span ref={el => { actorRefs.current[index].bubble = el }} className="bubble" hidden />
-            {index === 0 && (
-              <span ref={el => { actorRefs.current[index].pointer = el }} className="pointer" />
-            )}
+            <PixelIcon name="mail" />
+            <span id="mailCount">{unreadCount}</span>
           </button>
-        ))}
+          {Object.entries(NPC_STATIONS).map(([station, npc]) => (
+            <button key={station} type="button" className={'npc ' + station}
+              ref={el => engine.attachNpc(station, el)}
+              style={{left: npc.x + '%', top: npc.y + '%', zIndex: Math.round(npc.y)}}
+              title={npc.role + ' · Ajak ngobrol ' + npc.name}
+              aria-label={'Ajak ngobrol ' + npc.name + ', ' + npc.role}
+              onClick={() => visitNpc(station)}>
+              <span className="npcSprite" aria-hidden="true"
+                style={{backgroundImage: 'url(/assets/sprites/' + npc.name.toLowerCase() + '.png)'}} />
+              <span className="label">{npc.name} · {npc.role}</span>
+            </button>
+          ))}
+          {AGENT_DEFS.map((agent, index) => (
+            <button
+              key={agent.name}
+              type="button"
+              ref={el => { actorRefs.current[index].button = el }}
+              className="actor"
+              aria-label={'Beri tugas kepada ' + agent.name}
+              onClick={() => handleAgentClick(index)}
+            >
+              <canvas ref={el => { actorRefs.current[index].canvas = el }} />
+              <canvas className="expression" aria-hidden="true"
+                ref={el => { actorRefs.current[index].expressionCanvas = el }} />
+              <PixelIcon name="mug" className="mug" aria-hidden="true" />
+              <span className="label"><i className="dot" />{agent.name}</span>
+              {index === 0 && (
+                <span ref={el => { actorRefs.current[index].pointer = el }} className="pointer" />
+              )}
+            </button>
+          ))}
+          <span className="bubble" ref={engine.attachBubble} hidden />
+        </div>
       </div>
 
       <div className="stagebar">
@@ -111,14 +138,15 @@ export default function OfficeStage() {
           type="button"
           className="info"
           id="activity"
-          aria-expanded={showTimeline}
+          aria-haspopup="dialog"
+          aria-label="Buka riwayat aktivitas"
           aria-controls="timeline"
           title={'Riwayat aktivitas · ' + statusText}
-          onClick={() => setShowTimeline(v => !v)}
+          onClick={() => setShowTimeline(true)}
         >
           <PixelIcon name="mail" aria-hidden="true" />
           <span id="message" role="status">{statusText}</span>
-          <span className="chevron" aria-hidden="true">⌄</span>
+          <span className="chevron" aria-hidden="true">›</span>
         </button>
         <div className="controls">
           <button
@@ -149,15 +177,15 @@ export default function OfficeStage() {
             className="control"
             aria-label={fullscreenLabel}
             title={fullscreenLabel}
-            hidden={!fullscreenEnabled}
+            aria-pressed={fullscreenActive}
             onClick={toggleFullscreen}
           >
-            <PixelIcon name="expand" />
+            <PixelIcon name={fullscreenActive ? 'shrink' : 'expand'} />
           </button>
         </div>
       </div>
 
-      {showTimeline && <ActivityTimeline />}
+      <ActivityTimeline open={showTimeline} onClose={() => setShowTimeline(false)} />
     </div>
   )
 }

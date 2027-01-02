@@ -7,6 +7,7 @@ import {copyText} from '../../utils/clipboard.js'
 import {getResultTitle, isFinishedPhase, partStatus} from '../../utils/taskHelpers.js'
 import AgentAvatar from '../../components/AgentAvatar.jsx'
 import Modal from '../../components/Modal.jsx'
+import DialogHeading from '../../components/DialogHeading.jsx'
 
 function formatProviderMeta(item) {
   if (!item?.provider) return ''
@@ -15,12 +16,12 @@ function formatProviderMeta(item) {
 
 const NEXT_AGENT_SUGGESTION = {
   Jacky: 2,
-  Clarisa: 3,
+  Clara: 3,
   Marco: 4
 }
 
 export default function TaskDetailModal() {
-  const {detailState, closeDetail, cancelTask, openComposer} = useOffice()
+  const {detailState, closeDetail, cancelTask, openComposer, acknowledgeTask} = useOffice()
   const {open, task, expandPart} = detailState
   const [copyLabel, setCopyLabel] = useState('Salin hasil')
   const [eventsOpen, setEventsOpen] = useState(false)
@@ -70,10 +71,7 @@ export default function TaskDetailModal() {
     <Modal id="detail" open={open && Boolean(task)} onClose={closeDetail} titleId="detailTitle">
       {task && agent && (
         <>
-          <div className="heading">
-            <h2 id="detailTitle">Detail tugas</h2>
-            <button type="button" className="close" aria-label="Tutup" onClick={closeDetail}>×</button>
-          </div>
+          <DialogHeading title="Detail tugas" titleId="detailTitle" onClose={closeDetail} />
           <div id="description">{task.text}</div>
           <div className="profile">
             <AgentAvatar agentIndex={task.agent} id="avatar" />
@@ -81,7 +79,7 @@ export default function TaskDetailModal() {
               <b id="name">{agent.name}</b>
               <small id="role">{agent.role}</small>
             </div>
-            <span id="phase" className="status">{task.phase}</span>
+            <span id="phase" className="status">{task.acknowledged ? 'Sudah diperiksa' : task.phase}</span>
           </div>
           {(task.result || task.error) && (
             <div id="resultBox">
@@ -134,6 +132,11 @@ export default function TaskDetailModal() {
             {task.result && task.phase === 'Selesai' && (
               <button type="button" className="primary" id="delegate" onClick={handleDelegate}>
                 Delegasikan hasil
+              </button>
+            )}
+            {task.result && task.phase === 'Selesai' && (
+              <button type="button" className="doneButton" onClick={() => acknowledgeTask(task)}>
+                ✓ {task.acknowledged ? 'Tutup' : 'Job done'}
               </button>
             )}
             {finished && !task.telegram && (

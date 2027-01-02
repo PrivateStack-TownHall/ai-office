@@ -8,7 +8,7 @@ const Agents = require('../../../shared/agents.js')
 const Handoff = require('../../../shared/handoff.js')
 const agents = Agents.names
 const {selectTeam} = Agents
-const help = 'Kirim tugas dalam chat ini. Vincent akan membagi pekerjaan dan mengirim hasil review.\n\nContoh: Jacky dan Clarisa, buat konsep poster kopi pagi.\n\n/tugas [deskripsi] · /status · /bantuan'
+const help = 'Kirim tugas dalam chat ini. Vincent akan membagi pekerjaan dan mengirim hasil review.\n\nContoh: Jacky dan Clara, buat konsep poster kopi pagi.\n\n/tugas [deskripsi] · /status · /bantuan'
 const dataPath = path.resolve(__dirname, '../../.data')
 const statePath = path.join(dataPath, 'telegram.json')
 
@@ -232,7 +232,7 @@ function createBridge(submit, options={}) {
       }
       if(task.sequence){
         const [firstPart,secondPart]=task.parts
-        const firstAuthor=task.sequence.from || agents[firstPart.agent]
+        const firstAuthor=agents[firstPart.agent]
         await runPart(firstPart,task.sequence.first,task.source)
         if(firstPart.delivered){
           await runPart(secondPart,task.sequence.second,{taskId:task.id,reportId:firstPart.id,author:firstAuthor,brief:task.sequence.first,result:firstPart.answer})

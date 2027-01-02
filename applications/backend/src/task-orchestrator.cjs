@@ -57,6 +57,7 @@ function createTaskOrchestrator({runner, store, onChange = () => {}}) {
     if (!trimmed || trimmed.length > 500) {
       return {status: 400, error: 'Deskripsi tugas harus 1 sampai 500 karakter.'}
     }
+    if (source && typeof source === 'object') source = {...source, author: Agents.currentName(source.author)}
     const cleanSelected = Array.isArray(selectedIndices)
       ? [...new Set(selectedIndices.filter(i => Number.isInteger(i) && i >= 1 && i < names.length))]
       : []
@@ -145,7 +146,7 @@ function createTaskOrchestrator({runner, store, onChange = () => {}}) {
     if (task.phase === 'Dibatalkan') return
     if (task.dependsOn && !task.source) {
       const parent = tasks.find(t => t.id === task.dependsOn)
-      const author = task.dependsAuthor || 'Marco'
+      const author = Agents.currentName(task.dependsAuthor) || 'Marco'
       task.source = Handoff.outputs(parent).find(report => report.author === author)
       if (!task.source) {
         task.error = 'Tugas lanjutan terhenti karena hasil ' + author + ' belum tersedia.'

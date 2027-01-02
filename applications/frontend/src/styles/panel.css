@@ -101,3 +101,4 @@ main {grid-template-columns:minmax(0,1fr) clamp(330px,26vw,400px);padding-bottom
 @media(max-width:730px){.live .mode,.live #clock {display:none}header {gap:9px}#telegram {font-size:12px}}
 @media(max-width:370px){.live .brand canvas{display:none}}
 #sourceReport { width:100%; margin:0 0 12px; padding:9px; font:inherit; background:#23233c; color:#fff6e5; border:1px solid #676580; border-radius:6px; }
+.providerTag { display:inline-block; margin-left:8px; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:600; color:#cfc9ff; background:#2b2747; border:1px solid #4d4575; vertical-align:middle; }

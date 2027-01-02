@@ -14,6 +14,9 @@ export default function ResultInbox() {
   }, [readingTask])
 
   const finished = tasks.filter(t => t.result || t.error || t.phase === 'Dibatalkan')
+  const providerMeta = readingTask?.provider
+    ? (readingTask.model ? readingTask.provider + ' · ' + readingTask.model : readingTask.provider)
+    : ''
 
   return (
     <section id="inbox">
@@ -22,7 +25,10 @@ export default function ResultInbox() {
           <button type="button" id="back" onClick={() => setReadingTask(null)}>← Semua hasil</button>
           <h2 id="subject">{readingTask.text}</h2>
           <div className="preview">
-            <strong id="author">{getResultTitle(readingTask, IS_LIVE)}</strong>
+            <strong id="author">
+              {getResultTitle(readingTask, IS_LIVE)}
+              {providerMeta && <span className="providerTag">{providerMeta}</span>}
+            </strong>
             <p ref={answerRef} id="answer">{readingTask.result}</p>
           </div>
           <button type="button" className="secondary wide" id="fullResult" onClick={() => openTask(readingTask)}>

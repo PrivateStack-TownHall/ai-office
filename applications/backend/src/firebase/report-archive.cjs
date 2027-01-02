@@ -1,5 +1,6 @@
 const fs = require('node:fs')
 const path = require('node:path')
+const {getFirestoreClient} = require('./firestore-client.cjs')
 
 function formatArchiveError(error) {
   const code = error?.code !== undefined ? String(error.code) : ''
@@ -8,19 +9,9 @@ function formatArchiveError(error) {
 }
 
 function createReportArchive(settings, options = {}) {
-  const projectId = process.env.AI_OFFICE_FIREBASE_PROJECT || settings.AI_OFFICE_FIREBASE_PROJECT
-  if (!projectId) return {save() {}, flush: async () => {}, status: () => 'off'}
-  if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId)) throw Error('Periksa AI_OFFICE_FIREBASE_PROJECT.')
-  const emulator = process.env.FIRESTORE_EMULATOR_HOST || settings.FIRESTORE_EMULATOR_HOST
-  if (emulator && !options.db) process.env.FIRESTORE_EMULATOR_HOST = emulator
-  const mode = emulator ? 'emulator' : 'cloud'
+  const {db, projectId, mode} = getFirestoreClient(settings, options)
+  if (!db) return {save() {}, flush: async () => {}, status: () => 'off'}
   const logger = options.logger || console
-  let db = options.db
-  if (!db) {
-    const {initializeApp} = require('firebase-admin/app')
-    const {getFirestore} = require('firebase-admin/firestore')
-    db = getFirestore(initializeApp({projectId}))
-  }
   const spool = options.spoolDir || path.resolve(__dirname, '../../.data/report-queue', mode, projectId)
   fs.mkdirSync(spool, {recursive: true})
   let busy = false
@@ -66,10 +57,17 @@ function createReportArchive(settings, options = {}) {
   }
   function save(job) {
     const record = {
-      id: job.id, agent: job.name, brief: job.text, result: job.result,
-      sourceTaskId: job.source?.taskId || null, sourceReportId: job.source?.reportId || job.source?.taskId || null,
+      id: job.id,
+      agent: job.name,
+      brief: job.text,
+      result: job.result,
+      provider: job.provider || null,
+      model: job.model || null,
+      sourceTaskId: job.source?.taskId || null,
+      sourceReportId: job.source?.reportId || job.source?.taskId || null,
       sourceAuthor: job.source?.author || null,
-      channel: job.channel || 'web', completedAt: new Date().toISOString()
+      channel: job.channel || 'web',
+      completedAt: new Date().toISOString()
     }
     const file = path.join(spool, record.id + '.json')
     fs.writeFileSync(file + '.tmp', JSON.stringify(record), {mode: 0o600})

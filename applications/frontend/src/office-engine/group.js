@@ -98,20 +98,23 @@ export function animateGroupStep(ctx) {
   }
 }
 
-export function animateTelegramStep(ctx) {
+export function animateManagedGroupStep(ctx) {
   const {job, renderAgent, walk, emit, finish} = ctx
   const {task, members, elapsed: t} = job
   const lead = members[0]
   const specialists = members.slice(1)
-  if (task.result || task.error) {
+  const doneNow = Boolean(task.result || task.error || task.phase === 'Dibatalkan')
+  if (doneNow) {
     if (job.step !== 'home') {
       job.step = 'home'
       job.elapsed = 0
       for (const member of members) member.agent.button?.classList.remove('carrying')
       emit()
     }
-    if (job.elapsed < 1000) renderAgent(lead.agent, ...lead.seat, task.error ? 'idledown' : 'done', t, task.error ? 'Kendala' : 'Selesai!')
-    else if (moveGroup(members, true, job.elapsed - 1000, walk)) finish()
+    const failed = Boolean(task.error || task.phase === 'Dibatalkan')
+    if (job.elapsed < 1000) {
+      renderAgent(lead.agent, ...lead.seat, failed ? 'idledown' : 'done', t, failed ? 'Kendala' : 'Selesai!')
+    } else if (moveGroup(members, true, job.elapsed - 1000, walk)) finish()
     return
   }
   if (job.step === 'gather') {
@@ -122,7 +125,7 @@ export function animateTelegramStep(ctx) {
     return
   }
   if (job.step === 'brief') {
-    renderAgent(lead.agent, ...lead.seat, 'talk', t, 'Dari Telegram!')
+    renderAgent(lead.agent, ...lead.seat, 'talk', t, task.telegram ? 'Dari Telegram!' : 'Kerja tim!')
     for (const member of specialists) renderAgent(member.agent, ...member.seat, briefingPose(member.agent.name), t)
     if (t > 1000) {
       job.step = 'depart'
@@ -156,3 +159,5 @@ export function animateTelegramStep(ctx) {
     }
   }
 }
+
+export const animateTelegramStep = animateManagedGroupStep

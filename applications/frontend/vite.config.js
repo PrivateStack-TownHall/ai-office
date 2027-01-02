@@ -30,6 +30,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      '/api': 'http://127.0.0.1:42817',
+      '/events': 'http://127.0.0.1:42817',
       '/tasks': 'http://127.0.0.1:42817',
       '/telegram': 'http://127.0.0.1:42817',
       '/health': 'http://127.0.0.1:42817'

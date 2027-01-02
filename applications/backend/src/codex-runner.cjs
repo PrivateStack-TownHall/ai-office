@@ -1,9 +1,9 @@
-const fs = require('node:fs')
-const os = require('node:os')
-const path = require('node:path')
-const {spawn: defaultSpawn} = require('node:child_process')
 const Agents = require('../../shared/agents.js')
 const Handoff = require('../../shared/handoff.js')
+const {createCodexProvider, summarizeErrorText} = require('./ai/providers/codex.cjs')
+const {createGeminiProvider} = require('./ai/providers/gemini.cjs')
+const {createOpenAICompatibleProvider} = require('./ai/providers/openai-compatible.cjs')
+const {createProviderRouter} = require('./ai/provider-router.cjs')
 
 function buildPrompt(job) {
   const {name, text, team, reports, source} = job
@@ -21,29 +21,52 @@ function buildPrompt(job) {
   ].join('\n')
 }
 
-function summarizeStderr(stderr) {
-  return stderr
-    .replace(/\b\d+:[\w-]{20,}\b/g, '[redacted-token]')
-    .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
-    .replace(/\bsk-[\w-]{10,}\b/g, '[redacted-key]')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 300)
+function createDefaultRouter(options) {
+  const {cli, args, env, ai = {}, spawn, fetchFn, logger = console} = options
+  const codex = createCodexProvider({
+    cli,
+    args,
+    env,
+    model: ai.codexModel || '',
+    spawn,
+    logger
+  })
+  if (ai.codexEnabled === false) codex.enabled = false
+
+  const gemini = createGeminiProvider({
+    apiKey: ai.geminiApiKey || '',
+    model: ai.geminiModel || 'gemini-2.5-flash',
+    baseUrl: ai.geminiBaseUrl || 'https://generativelanguage.googleapis.com/v1beta',
+    fetchFn,
+    logger
+  })
+
+  const openai = createOpenAICompatibleProvider({
+    apiKey: ai.openaiApiKey || '',
+    model: ai.openaiModel || 'gpt-4o-mini',
+    baseUrl: ai.openaiBaseUrl || '',
+    fetchFn,
+    logger
+  })
+
+  return createProviderRouter({
+    providers: [codex, gemini, openai],
+    fallbackOrder: ai.fallbackOrder || ['codex', 'gemini', 'openai-compatible'],
+    agentSpecs: ai.agentSpecs || {},
+    logger
+  })
 }
 
 function createRunner(options) {
   const {
-    cli,
-    args,
-    env,
     maxParallel = 4,
     maxQueue = 12,
     timeoutMs = 120000,
     retentionMs = 3600000,
     onResult = () => {},
-    logger = console,
-    spawn = defaultSpawn
+    logger = console
   } = options
+  const router = options.router || createDefaultRouter(options)
   const jobs = new Map()
   const queue = []
   let running = 0
@@ -53,62 +76,44 @@ function createRunner(options) {
       const job = queue.shift()
       if (job.error) continue
       running++
-      try {
-        execute(job)
-      } catch {
-        running--
-        job.error = 'Codex tidak dapat dimulai. Periksa instalasi dan coba lagi.'
-        job.done?.()
-      }
+      void execute(job)
     }
   }
 
-  function execute(job) {
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-office-'))
+  async function execute(job) {
+    const controller = new AbortController()
+    job.controller = controller
     const prompt = buildPrompt(job)
-    const child = spawn(cli, args, {cwd: directory, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe']})
-    job.child = child
-    let output = ''
-    let stderr = ''
-    child.stdout.setEncoding('utf8')
-    child.stdout.on('data', chunk => { output += chunk })
-    if (child.stderr) {
-      child.stderr.setEncoding('utf8')
-      child.stderr.on('data', chunk => {
-        if (stderr.length < 2000) stderr += chunk.slice(0, 2000 - stderr.length)
+    try {
+      const response = await router.generate({
+        prompt,
+        agentName: job.name,
+        signal: controller.signal,
+        timeoutMs
       })
-    }
-    child.stdin.on('error', () => {})
-    child.stdin.end(prompt)
-    const limit = setTimeout(() => {
-      job.error = 'Waktu tunggu AI habis. Coba lagi.'
-      child.kill()
-    }, timeoutMs)
-    child.on('error', error => {
-      logger.error('Codex CLI spawn error (' + job.name + '): ' + (error?.code || error?.message || 'unknown'))
-      job.error = 'Codex CLI gagal dijalankan. Periksa instalasinya.'
-    })
-    child.on('close', code => {
-      clearTimeout(limit)
-      delete job.child
-      if (!job.error && code === 0 && output.trim()) job.result = output.trim()
-      else if (!job.error) {
-        const detail = summarizeStderr(stderr)
-        logger.error('Codex CLI gagal (' + job.name + ', exit=' + code + ')' + (detail ? ': ' + detail : ''))
-        job.error = 'Codex gagal menjawab. Periksa koneksi dan sesi login Codex, lalu coba lagi.'
+      if (!job.error) {
+        job.result = response.text
+        job.provider = response.provider
+        job.model = response.model
+        if (response.fallbackFrom) job.fallbackFrom = response.fallbackFrom
       }
-      fs.rmdir(directory, () => {})
+    } catch (error) {
+      if (!job.error) {
+        job.error = error?.message || 'AI gagal menjawab. Periksa konfigurasi provider dan coba lagi.'
+      }
+    } finally {
+      delete job.controller
       if (job.result) {
         try {
           onResult(job)
         } catch {
-          console.error('Arsip Firestore gagal ditulis ke disk. Hasil tetap tersedia pada tugas.')
+          logger.error('Arsip Firestore gagal ditulis ke disk. Hasil tetap tersedia pada tugas.')
         }
       }
       running--
       job.done?.()
       dispatch()
-    })
+    }
   }
 
   function enqueue(job) {
@@ -121,9 +126,14 @@ function createRunner(options) {
   }
 
   function submit(job) {
-    job.channel = 'telegram'
+    job.channel = job.channel || 'telegram'
+    if (job.id) jobs.set(job.id, job)
     return new Promise((resolve, reject) => {
-      job.done = () => job.error ? reject(new Error(job.error)) : resolve(job.result)
+      job.done = () => {
+        if (job.id) jobs.delete(job.id)
+        if (job.error) reject(new Error(job.error))
+        else resolve(job.result)
+      }
       queue.push(job)
       dispatch()
     })
@@ -134,22 +144,26 @@ function createRunner(options) {
   }
 
   function cancel(job) {
-    if (!job.result) {
-      job.error = 'Tugas dibatalkan.'
-      job.child?.kill()
-    }
+    if (!job || job.result) return
+    job.error = 'Tugas dibatalkan.'
+    job.controller?.abort('cancelled')
+  }
+
+  function cancelById(id) {
+    const job = jobs.get(id)
+    if (job) cancel(job)
   }
 
   function status() {
-    return {parallel: maxParallel, running, queued: queue.length}
+    return {parallel: maxParallel, running, queued: queue.length, providers: router.status()}
   }
 
   function stop() {
     queue.length = 0
-    for (const job of jobs.values()) job.child?.kill()
+    for (const job of jobs.values()) job.controller?.abort('stopped')
   }
 
-  return {enqueue, submit, get, cancel, status, stop}
+  return {enqueue, submit, get, cancel, cancelById, status, stop}
 }
 
-module.exports = {buildPrompt, createRunner, summarizeStderr}
+module.exports = {buildPrompt, createRunner, createDefaultRouter, summarizeStderr: summarizeErrorText}
